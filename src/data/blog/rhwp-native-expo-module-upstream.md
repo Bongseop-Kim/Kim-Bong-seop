@@ -19,7 +19,7 @@ description: 문서 본문 에디터를 CKEditor에서 오픈소스 rhwp로 바�
 
 서비스의 문서 본문 에디터는 CKEditor였다. 에디터 안에서 생긴 버그는 대응하기 어려웠고, 모바일 앱에서는 WebView에 에디터를 띄우는 구조라 버벅였다. 그래서 웹과 함께 에디터를 바꾸기로 했다. 기준은 내부 코드를 직접 고칠 수 있는 오픈소스였고, 고른 것이 [rhwp](https://github.com/edwardkim/rhwp)다. rhwp는 Rust로 만든 한글(HWP·HWPX) 뷰어·에디터다.
 
-웹이 먼저 옮겼다. 그 뒤로 서버는 본문을 호환 HTML과 HWPX 두 벌로 저장했고, HTML만 바뀌어 들어오면 HWPX를 버렸다. 모바일 앱에는 HWPX를 다루는 에디터가 없어서, 웹에서 만든 표·사진 본문을 모바일에서 한 번 고치면 HWPX가 사라졌다.
+웹이 먼저 옮겼다. 그 뒤로 서버는 본문을 호환 HTML과 HWPX 두 벌로 저장했고, HTML만 바뀌어 들어오면 HWPX를 버렸다(백엔드의 HWPX 검증·보관 설계는 [클라이언트가 만든 HWPX를 서버가 믿지 않고 검증하기](/posts/hwpx-server-integrity-verification)에서 따로 다룬다). 모바일 앱에는 HWPX를 다루는 에디터가 없어서, 웹에서 만든 표·사진 본문을 모바일에서 한 번 고치면 HWPX가 사라졌다.
 
 이 글은 모바일 앱에 rhwp를 넣은 과정을 다룬다. rhwp에는 JSON을 주고받는 C ABI와 iOS 패키징, Flutter 참조 에디터가 이미 있었다. 나는 엔진을 포크해 Rust 코드를 고치고 Android용 JNI 연결(C·Kotlin)을 새로 썼다. 앱에는 엔진을 감싼 Expo 로컬 모듈(Swift 145줄, Kotlin 128줄)과 에디터 화면을 만들었다. 제품 기획과 무관한 엔진 결함 4건은 upstream에 이슈와 PR로 올렸고 모두 반영됐다.
 
