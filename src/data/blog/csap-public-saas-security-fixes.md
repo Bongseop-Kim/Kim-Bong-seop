@@ -89,7 +89,15 @@ API 요청 로그 테이블은 요청 본문을 2,000자까지 저장하도록 �
 
 현장 사진을 외부 AI 서버로 보내 분석하는 기능이 있었다. 보내는 사진에는 GPS 위치와 촬영 기기 정보가 담긴 EXIF 메타데이터가 그대로 있었고, AI 기능을 기능별로 끌 수도 없었다. 이 부분은 공통 장치 없이 처음부터 만들었다.
 
-![현장 사진이 브라우저의 canvas 다시 그리기와 서버의 ImageIO 판정·픽셀 다시 그리기를 거쳐 외부 AI로 가고, 변환 실패는 전송 중단, 이미지가 아니면 거부, 스위치 조회 실패는 기능 꺼짐으로 갈라지는 경로](../../assets/images/blog/csap-public-saas-security-fixes/diagram-ai-photo-path.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>현장 사진</small><b>EXIF<br />GPS · 기기</b></div></li>
+<li><div class="card"><small>브라우저</small><b>canvas<br />다시 그리기</b></div><div class="card dash"><small>변환 실패</small><b>전송 중단</b></div></li>
+<li><div class="card key"><small>서버</small><b>ImageIO 판정<br />후 다시 그리기</b></div><div class="card dash"><small>이미지 아님</small><b>거부</b></div></li>
+<li><div class="card"><small>외부 AI</small><b>메타데이터 없음</b></div><div class="card dash"><small>스위치 조회 실패</small><b>기능 꺼짐</b></div></li>
+</ol>
+<figcaption>사진은 브라우저와 서버에서 두 번 다시 그려져 메타데이터 없이 외부 AI로 가고, 중간에 실패하면 전송되지 않는다.</figcaption>
+</figure>
 
 서버는 파일이 신고한 타입을 믿지 않는다. `ImageIO`로 실제 내용을 해석해 이미지인지 판정하고, 이미지가 아니면 거부한다. 이미지면 픽셀만 새 이미지에 다시 그려 JPEG로 저장하므로 메타데이터가 따라가지 않는다. AI를 호출하는 경로 7곳에 모두 적용했다.
 

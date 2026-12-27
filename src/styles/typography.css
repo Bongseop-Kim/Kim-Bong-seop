@@ -51,14 +51,27 @@
       @apply opacity-75;
     }
 
+    /* 가로선만 둔다. 이유는 skills/visual-hierarchy/SKILL.md 4장 */
     table {
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+
+      /* 휴대폰에서 열이 셋 이상이면 단어 단위 줄바꿈 때문에 화면을 넘친다 */
+      &:has(td:nth-child(3)) {
+        @apply max-sm:break-normal;
+      }
+
+      &:has(td:nth-child(4)) {
+        @apply max-sm:wrap-anywhere;
+      }
+
       th,
       td {
-        @apply border border-border p-2;
+        @apply border-0 border-b border-foreground/25 px-2 py-2 align-top sm:px-3;
       }
 
       th {
-        @apply py-1.5;
+        @apply border-b-2 border-foreground py-1.5;
       }
 
       code {

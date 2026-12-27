@@ -25,7 +25,18 @@ description: Supabase에 직접 붙어 있던 커머스를 혼자 FastAPI·Cloud
 
 이 글은 재구현 중 Supabase를 걷어 낸 부분을 다룬다. Supabase가 맡던 기능을 하나씩 무엇으로 바꿨는지, GCP 쪽을 어떻게 구성했는지, 운영 전환 때 어디서 막혔는지를 순서대로 쓴다. 이미지 엔진 재구현은 다루지 않는다.
 
-![Supabase의 Auth, RLS, DB 함수·Edge Functions, Storage·ImageKit, supabase-js, Postgres가 각각 FastAPI JWT, 서비스 계층 인가 규칙, API 트랜잭션, GCS 버킷 2개, OpenAPI 생성 클라이언트, Cloud SQL로 바뀐 대응 관계](../../assets/images/blog/supabase-to-gcp-migration/diagram-supabase-mapping.png)
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>Supabase</span><span>GCP · FastAPI</span></li>
+<li><div class="card"><small>인증</small><b>Supabase Auth (GoTrue)</b></div><div class="card"><b>FastAPI JWT · refresh 회전 · OAuth 4종</b></div></li>
+<li><div class="card"><small>인가</small><b>RLS 정책 105개</b></div><div class="card"><b>서비스 계층 규칙 3개 · 실DB 인가 테스트</b></div></li>
+<li><div class="card"><small>비즈니스 로직</small><b>DB 함수 74개 · Edge Functions 13개</b></div><div class="card"><b>API 도메인 모듈의 트랜잭션</b></div></li>
+<li><div class="card"><small>파일</small><b>Storage + ImageKit</b></div><div class="card"><b>GCS 버킷 2개 · 서명 URL</b></div></li>
+<li><div class="card"><small>프론트 통신</small><b>supabase-js 직접 호출</b></div><div class="card"><b>OpenAPI 생성 클라이언트</b></div></li>
+<li><div class="card"><small>DB</small><b>Supabase Postgres · 마이그레이션 170개</b></div><div class="card"><b>Cloud SQL PostgreSQL 17 · Alembic</b></div></li>
+</ul>
+<figcaption>Supabase가 맡던 여섯 가지 역할을 FastAPI와 GCP 서비스로 하나씩 옮겼다.</figcaption>
+</figure>
 
 ## 프론트가 DB에 직접 붙어 있던 구조
 
@@ -152,34 +163,37 @@ Supabase의 `auth.users`와 `profiles`는 `users` 테이블 하나로 합쳤다.
 
 최종 구성은 이렇다.
 
-<div class="diagram">
-<div class="board" role="img" aria-label="Cloudflare의 store·admin과 API proxy가 edge secret을 붙여 Cloud Run의 api로 요청하고, api가 OIDC로 worker를, Cloud SQL과 GCS를 호출하며, Cloud Scheduler가 OIDC로 배치를 호출하고 run.app 직접 요청은 403이 되는 구성도" style="--h: 1260">
-<div class="zone" style="--x: 80; --y: 100; --w: 680; --h: 700">Cloudflare</div>
-<div class="zone" style="--x: 820; --y: 100; --w: 1500; --h: 1060">GCP</div>
-<svg viewBox="0 0 2400 1260">
-  <path d="M420 390V510" />
-  <path d="M720 625H880" />
-  <path class="dash" d="M720 1000H800V740H880" />
-  <path d="M1190 930V800" />
-  <path d="M1500 560H1610V300H1720" />
-  <path d="M1500 640H1720" />
-  <path d="M1500 720H1610V1000H1720" />
+<figure class="diagram">
+<div class="scroll">
+<div class="board" role="img" aria-label="Cloudflare의 store·admin과 API proxy가 edge secret을 붙여 Cloud Run의 api로 요청하고, api가 OIDC로 worker를, Cloud SQL과 GCS를 호출하며, Cloud Scheduler가 OIDC로 배치를 호출하고 run.app 직접 요청은 403이 되는 구성도" style="--h: 900">
+<div class="zone" style="--x: 40; --y: 40; --w: 440; --h: 590">Cloudflare</div>
+<div class="zone" style="--x: 570; --y: 40; --w: 990; --h: 820">GCP</div>
+<svg viewBox="0 0 1600 900">
+  <path d="M260 290V400" />
+  <path d="M450 490H610" />
+  <path class="dash" d="M450 760H525V580H610" />
+  <path d="M800 700V610" />
+  <path d="M990 400H1070V195H1150" />
+  <path d="M990 470H1150" />
+  <path d="M990 540H1070V745H1150" />
 </svg>
-<div class="card" style="--x: 120; --y: 200; --w: 600; --h: 190"><small>store · admin</small><b>Workers Static Assets</b></div>
-<div class="card" style="--x: 120; --y: 510; --w: 600; --h: 230"><small>API proxy · Worker</small><b>edge secret 헤더를<br />덮어써서 전달</b></div>
-<div class="card dash" style="--x: 120; --y: 900; --w: 600; --h: 200"><small>Cloud Run 기본 주소로 직접 요청</small><b>*.run.app → 403</b></div>
-<div class="card key" style="--x: 880; --y: 480; --w: 620; --h: 320"><small>api · Cloud Run</small><b>FastAPI<br />인증 · 인가 · 주문 · 결제<br />edge secret 검사</b></div>
-<div class="card" style="--x: 880; --y: 930; --w: 620; --h: 170"><small>Cloud Scheduler</small><b>/batch/* 주기 작업</b></div>
-<div class="card" style="--x: 1720; --y: 200; --w: 560; --h: 200"><small>worker-generate · Cloud Run</small><b>IAM private<br />API만 호출 가능</b></div>
-<div class="card" style="--x: 1720; --y: 540; --w: 560; --h: 200"><small>Cloud SQL</small><b>PostgreSQL 17<br />Alembic 리비전</b></div>
-<div class="card" style="--x: 1720; --y: 900; --w: 560; --h: 200"><small>GCS</small><b>public assets<br />private uploads</b></div>
-<span class="note" style="--x: 440; --y: 430">API 요청</span>
-<span class="note" style="--x: 768; --y: 540">edge<br />secret</span>
-<span class="note" style="--x: 1210; --y: 846">OIDC</span>
-<span class="note" style="--x: 1626; --y: 410">OIDC</span>
-<span class="note" style="--x: 1626; --y: 840">서명 URL</span>
+<div class="card" style="--x: 70; --y: 110; --w: 380; --h: 180"><small>store · admin</small><b>Workers Static Assets</b></div>
+<div class="card" style="--x: 70; --y: 400; --w: 380; --h: 180"><small>API proxy · Worker</small><b>edge secret 헤더를<br />덮어써서 전달</b></div>
+<div class="card dash" style="--x: 70; --y: 680; --w: 380; --h: 160"><small>Cloud Run 직접 요청</small><b>*.run.app → 403</b></div>
+<div class="card key" style="--x: 610; --y: 340; --w: 380; --h: 270"><small>api · Cloud Run</small><b>FastAPI<br />인증 · 인가 · 주문 · 결제<br />edge secret 검사</b></div>
+<div class="card" style="--x: 610; --y: 700; --w: 380; --h: 130"><small>Cloud Scheduler</small><b>/batch/* 주기 작업</b></div>
+<div class="card" style="--x: 1150; --y: 110; --w: 380; --h: 170"><small>worker-generate</small><b>IAM private<br />API만 호출 가능</b></div>
+<div class="card" style="--x: 1150; --y: 385; --w: 380; --h: 170"><small>Cloud SQL</small><b>PostgreSQL 17<br />Alembic 리비전</b></div>
+<div class="card" style="--x: 1150; --y: 660; --w: 380; --h: 170"><small>GCS</small><b>public assets<br />private uploads</b></div>
+<span class="note" style="--x: 280; --y: 325">API 요청</span>
+<span class="note" style="--x: 490; --y: 412">edge<br />secret</span>
+<span class="note" style="--x: 820; --y: 640">OIDC</span>
+<span class="note" style="--x: 1085; --y: 280">OIDC</span>
+<span class="note" style="--x: 1085; --y: 610">서명 URL</span>
 </div>
 </div>
+<figcaption>브라우저 요청은 프록시가 붙인 edge secret으로만 API에 들어오고, Cloud Run 주소로 직접 온 요청은 403으로 막힌다.</figcaption>
+</figure>
 
 Supabase가 한 프로젝트 안에서 알아서 해 주던 경계를 하나씩 직접 세워야 했다. 정리하면 아래와 같다.
 

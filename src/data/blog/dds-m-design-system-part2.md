@@ -121,7 +121,14 @@ A 모양(카드)은 `AssessmentUnitEditor`의 작업 카드와 표준 위험 카
 | `src/shared/ui/`            | 앱 문구, apiClient, DTO | `WorkerPicker`, `FilePicker`, `DocumentFormLayout` |
 | `src/widgets/`, 각 `model/` | 문서 종류와 업무 규칙   | 문서 상세 섹션, 폼 스키마 조각                     |
 
-![src/widgets·model, src/shared/ui, @dds-m 세 층과 각 층이 아는 범위. 위 층만 아래 층을 import한다](../../assets/images/blog/dds-m-rules-lint-agents/diagram-reuse-layers.png)
+<figure class="diagram">
+<ol class="stack">
+<li><div class="card"><b>src/widgets · model</b><small>문서 종류와 업무 규칙</small></div></li>
+<li><div class="card"><b>src/shared/ui</b><small>앱 문구 · apiClient · DTO</small></div></li>
+<li><div class="card key"><b>@dds-m</b><small>토큰과 RN만</small></div></li>
+</ol>
+<figcaption>위층만 아래층을 import하고, 맨 아래 @dds-m은 토큰과 RN만 안다.</figcaption>
+</figure>
 
 [카카오스타일](https://devblog.kakaostyle.com/ko/2024-12-13-1-rebuilding-frontend-design-system/)이 상품 카드를 UI 컴포넌트, 공용 비즈니스 로직을 담은 서비스 컴포넌트, 지면별 로직의 세 층으로 나눈 것과 같은 구분이다.
 

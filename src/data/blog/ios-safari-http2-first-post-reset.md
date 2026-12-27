@@ -134,7 +134,28 @@ SETTINGS는 연결을 시작할 때 양쪽이 주고받는 설정 프레임이�
 
 이 표를 들고 성공한 연결과 실패한 연결의 순서를 나란히 놓았다.
 
-![성공한 연결은 GET, 서버 58바이트, 아이폰 31바이트, GET 응답, POST 290KB 순서이고 실패한 연결은 POST 65KB, 서버 35바이트, 아이폰 56바이트와 RST, 서버 58바이트 순서임을 나란히 보여 주는 그림](../../assets/images/blog/ios-safari-http2-first-post-reset/diagram-record-order.png)
+<figure class="diagram">
+<div class="cols">
+<section><strong>성공한 연결</strong>
+<ol>
+<li><div class="card"><small>아이폰 → 서버</small><b>GET</b></div></li>
+<li><div class="card"><small>서버 → 아이폰</small><b>58 B</b></div></li>
+<li><div class="card"><small>아이폰 → 서버</small><b>31 B</b></div></li>
+<li><div class="card"><small>서버 → 아이폰</small><b>GET 응답</b></div></li>
+<li><div class="card"><small>아이폰 → 서버</small><b>POST 290 KB</b></div></li>
+</ol>
+</section>
+<section><strong>실패한 연결</strong>
+<ol>
+<li><div class="card"><small>아이폰 → 서버</small><b>POST 65 KB</b></div></li>
+<li><div class="card"><small>서버 → 아이폰</small><b>35 B</b></div></li>
+<li><div class="card"><small>아이폰 → 서버</small><b>56 B · RST</b></div></li>
+<li><div class="card key"><small>서버 → 아이폰</small><b>58 B</b></div></li>
+</ol>
+</section>
+</div>
+<figcaption>성공한 연결은 서버의 58 B를 받은 뒤 POST를 보냈고, 실패한 연결은 POST를 먼저 보내 58 B가 RST보다 늦게 왔다.</figcaption>
+</figure>
 
 그림에서는 두 연결에 공통인 TLS 핸드셰이크와 255바이트 두 개를 뺐다. 성공한 연결의 POST 도중에는 서버의 35바이트가 두 번 왔다.
 
