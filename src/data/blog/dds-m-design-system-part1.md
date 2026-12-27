@@ -122,7 +122,7 @@ i18n도 패키지에 넣지 않았다. 레거시 `packages/ui`는 2026년 5월�
 <figcaption>앱은 필요한 것을 prop으로 넘기고, dds-m이 앱 코드를 import하면 규칙이 막는다.</figcaption>
 </figure>
 
-도메인을 아는 컴포넌트는 `src/shared/ui/`에 뒀다. `WorkerPicker`, `FilePicker`, `DocumentFormLayout`이 그 예다. 이 컴포넌트들은 apiClient와 DTO를 쓰고, 그리기는 dds-m 컴포넌트로 한다. `Document*`, `Approval*` 같은 이름이 dds-m에 들어가면 경계가 깨진 것이다.
+도메인을 아는 컴포넌트는 `src/shared/ui/`에 뒀다. `MemberPicker`, `FilePicker`, `DocumentFormLayout`이 그 예다. 이 컴포넌트들은 apiClient와 DTO를 쓰고, 그리기는 dds-m 컴포넌트로 한다. `Document*`, `Approval*` 같은 이름이 dds-m에 들어가면 경계가 깨진 것이다.
 
 ## 판단이 필요한 규칙은 AGENTS.md 표에 뒀다
 

@@ -117,7 +117,7 @@ raw hex 31건은 대부분 이유가 있었다. 결재 문서 HTML 템플릿, �
 
 B부터 G까지는 기계적으로 옮길 수 있는 모양이라 먼저 옮겼다. 패턴 하나를 끝낼 때마다 `npx eslint . --prune-suppressions`로 동결 개수를 줄였고, 308건이 109건이 됐다. 옮기는 김에 쓰지 않는 스타일도 지웠다. `RegularEvaluationForm` 한 파일에서만 19개가 나왔다.
 
-A 모양(카드)은 평가 문서 편집 화면의 카드 두 종류를 `ItemCard`로 바꿨다. 점검표 시설 정보 패널처럼 제목+본문 구조가 아니고 테두리 색도 다른 곳은 `ItemCard`를 쓰지 않고 prop으로 옮겼다. 109건이 56건이 됐다. `ItemCard`로 바꾼 카드는 모양이 달라졌다. 헤더가 회색 배경이 되고 테두리가 `stroke.neutral`에서 `stroke.neutralWeak`로 옅어졌다.
+A 모양(카드)은 평가 문서 편집 화면의 카드 두 종류를 `ItemCard`로 바꿨다. 정보 패널처럼 제목+본문 구조가 아니고 테두리 색도 다른 곳은 `ItemCard`를 쓰지 않고 prop으로 옮겼다. 109건이 56건이 됐다. `ItemCard`로 바꾼 카드는 모양이 달라졌다. 헤더가 회색 배경이 되고 테두리가 `stroke.neutral`에서 `stroke.neutralWeak`로 옅어졌다.
 
 남은 56건 중 19건은 인라인 `contentContainerStyle`·`columnWrapperStyle`이었다. 스크롤 컴포넌트의 내용 컨테이너 스타일은 네이티브 prop이라 `Box`나 `Stack` prop으로 옮길 수 없다. `dds/prefer-style-props`는 이 두 속성 안을 잡지 않는다. 나머지 37건은 prop으로 옮기거나, 스타일 팩토리(`recoveryScreen.ts`)를 JSX prop으로 풀었다. ScrollView·ExpoImage·WebView의 `style`처럼 옮길 수 없는 곳은 사유를 단 `eslint-disable-next-line`으로 남겼다.
 
@@ -142,7 +142,7 @@ A 모양(카드)은 평가 문서 편집 화면의 카드 두 종류를 `ItemCar
 | 층                          | 아는 것                 | 예                                                 |
 | --------------------------- | ----------------------- | -------------------------------------------------- |
 | `@dds-m`                    | 토큰과 RN만             | `ActionButton`, `ItemCard`, `BottomSheet`          |
-| `src/shared/ui/`            | 앱 문구, apiClient, DTO | `WorkerPicker`, `FilePicker`, `DocumentFormLayout` |
+| `src/shared/ui/`            | 앱 문구, apiClient, DTO | `MemberPicker`, `FilePicker`, `DocumentFormLayout` |
 | `src/widgets/`, 각 `model/` | 문서 종류와 업무 규칙   | 문서 상세 섹션, 폼 스키마 조각                     |
 
 <figure class="diagram">
@@ -156,11 +156,11 @@ A 모양(카드)은 평가 문서 편집 화면의 카드 두 종류를 `ItemCar
 
 [카카오스타일](https://devblog.kakaostyle.com/ko/2024-12-13-1-rebuilding-frontend-design-system/)이 상품 카드를 UI 컴포넌트, 공용 비즈니스 로직을 담은 서비스 컴포넌트, 지면별 로직의 세 층으로 나눈 것과 같은 구분이다.
 
-중복 검사는 jscpd를 4.2.5에서 5.4.0으로 올리고 baseline을 커밋했다. `check:cpd`는 `--baseline .jscpd-baseline.json --fail-on-new-clones`로 돌아서, 기존 중복 279건은 두고 새 중복만 막는다. v5 기준 중복률은 4.07%였다. 중복 줄은 대부분 `src/pages/documents/`의 신고·보고 문서 4종(`riskReport`, `safetyReport`, `nearmiss`, `workStopRequest`)에 몰려 있었다. 4종 사이 중복은 53블록, 858줄이었다.
+중복 검사는 jscpd를 4.2.5에서 5.4.0으로 올리고 baseline을 커밋했다. `check:cpd`는 `--baseline .jscpd-baseline.json --fail-on-new-clones`로 돌아서, 기존 중복 279건은 두고 새 중복만 막는다. v5 기준 중복률은 4.07%였다. 중복 줄은 대부분 `src/pages/documents/`의 구조가 비슷한 문서 4종에 몰려 있었다. 4종 사이 중복은 53블록, 858줄이었다.
 
 횟수만으로 추출을 정하지 않았다. [Sandi Metz](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)는 "거의 맞는" 새 요구가 올 때마다 공통 코드에 파라미터와 조건문이 붙어 잘못된 추상화가 된다고 설명하고, [Kent C. Dodds](https://kentcdodds.com/blog/aha-programming)는 "세 번이면 추출"도 교조적이라고 본다. 기준은 하나였다. 추출한 코드에 문서 종류 분기나 문서 하나를 위한 boolean prop이 생기면 호출부로 되돌린다.
 
-가장 비슷한 `riskReport`와 `safetyReport`를 계층별로 이름만 치환해 diff했다.
+가장 비슷한 두 문서를 계층별로 이름만 치환해 diff했다.
 
 | 계층          | 같은 점                 | 다른 점                                                          |
 | ------------- | ----------------------- | ---------------------------------------------------------------- |
