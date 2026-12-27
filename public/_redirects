@@ -1,0 +1,5 @@
+# 비공개로 돌린 글. 캐시에 남은 옛 페이지를 막는다. 글을 다시 열 때 해당 줄을 지운다.
+/posts/csap-public-saas-security-fixes /posts/ 302
+/posts/csap-public-saas-security-fixes/ /posts/ 302
+/posts/nextjs-token-cookie-httponly-proxy /posts/ 302
+/posts/nextjs-token-cookie-httponly-proxy/ /posts/ 302
