@@ -1,0 +1,35 @@
+/* 블로그 본문 다이어그램 부품. 보드 폭 2400px, 좌표는 보드 기준 px.
+   HTML의 style에는 --x --y --w --h만 쓴다. */
+@font-face { font-family: Pretendard; font-weight: 400; src: url(../../../public/fonts/Pretendard-Regular.woff2); }
+@font-face { font-family: Pretendard; font-weight: 500; src: url(../../../public/fonts/Pretendard-Medium.woff2); }
+@font-face { font-family: Pretendard; font-weight: 700; src: url(../../../public/fonts/Pretendard-Bold.woff2); }
+
+:root { --ink: #1a1a1a; --mute: #6b6b6b; --line: #8a8a8a; --zone: #e9e9e9; --bg: #f4f4f4; }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--bg); }
+body { position: relative; width: 2400px; height: calc(var(--h) * 1px); overflow: hidden;
+  font: 400 28px/1.4 Pretendard, sans-serif; color: var(--ink); word-break: keep-all; }
+
+/* 구역: 클라우드·시스템 경계 */
+.zone, .card { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px);
+  width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); }
+.zone { padding: 32px 40px; border-radius: 28px; background: var(--zone); font-weight: 500; font-size: 30px; color: var(--mute); }
+
+/* 카드: small = 회색 라벨, b = 굵은 본문 */
+.card { padding: 0 36px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  border: 3px solid var(--ink); border-radius: 20px; background: #fff; }
+.card small { font-size: 28px; color: var(--mute); }
+.card b { font-size: 34px; line-height: 46px; font-weight: 700; }
+.card.dark { background: var(--ink); color: #fff; }               /* 핵심 대상, 그림당 하나 */
+.card.dark small { color: #b8b8b8; }
+.card.dash { border: 3px dashed var(--line); background: none; }  /* 차단·예외 */
+
+/* 화살표 옆 글 */
+.note { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); font-size: 26px; color: var(--mute); white-space: nowrap; }
+
+/* 연결선: <svg> 하나에 path를 모은다 */
+svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+path.line { fill: none; stroke: var(--ink); stroke-width: 3; marker-end: url(#arrow); }
+path.line.dash { stroke: var(--line); stroke-dasharray: 14 12; marker-end: url(#arrow-dash); }
+marker path { fill: var(--ink); }
+#arrow-dash path { fill: var(--line); }
