@@ -60,7 +60,15 @@ RLS 때문에 생긴 결함이 하나 더 있었다. 새 사업장의 초기 구
 
 개인정보취급자가 아닌 사용자는 이름과 연락처를 가린 값으로 받는다. "홍길동"은 "홍\*동"으로 내려간다. 수정 화면은 이 값을 폼에 채우고, 저장할 때 폼 값을 그대로 보낸다. 사용자가 이름 칸을 건드리지 않아도 "홍\*동"이 저장 요청에 실려 원래 이름을 덮어썼다.
 
-![DB의 홍길동이 응답에서 홍*동으로 가려지고, 저장 요청으로 돌아온 홍*동이 원래 값과 비교되는 흐름](../../assets/images/blog/csap-public-saas-security-fixes/diagram-masking-roundtrip.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>DB</small><b>홍길동</b></div></li>
+<li><div class="card"><small>응답 · 수정 폼 · 저장 요청</small><b>홍*동</b></div></li>
+<li><div class="card key"><small>저장 전 비교</small><b>mask(원래 값)<br />== 요청 값</b></div></li>
+<li><div class="card"><small>DB</small><b>홍길동 유지</b></div></li>
+</ol>
+<figcaption>가린 이름이 저장 요청으로 돌아와도, 원래 값을 가린 결과와 같으면 DB의 원래 이름을 유지한다.</figcaption>
+</figure>
 
 저장할 때 DB의 원래 값을 같은 규칙으로 가려 보고, 그 결과가 요청 값과 같으면 원래 값을 유지하게 했다.
 

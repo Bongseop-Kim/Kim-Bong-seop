@@ -31,7 +31,27 @@ description: 디자인 개편을 계기로 혼자 맡던 Expo 앱을 새 저장�
 | 테스트    | 없음                         | jest 1,028개                                          |
 | 다국어    | 한국어                       | 11개 언어                                             |
 
-![2026년 3월 30일부터 4월 24일까지 26일 만에 2.0.0, 7월 10일부터 15일까지 디자인 시스템 재구축, 9월 29일부터 10월 8일까지 운영 체계를 만든 타임라인. 4월 말부터 9월 말까지 5개월 동안 푸시 토큰 미저장과 토큰 갱신 실패가 남아 있던 구간이 강조돼 있다](../../assets/images/blog/expo-app-solo-rewrite/diagram-timeline.png)
+<figure class="diagram">
+<div class="scroll">
+<div class="board" role="img" aria-label="2026년 3월 30일부터 4월 24일까지 26일 만에 2.0.0을 냈고, 7월 10일부터 15일까지 디자인 시스템을 다시 만들었고, 9월 29일부터 10월 8일까지 운영 체계를 만들었다. 4월 말부터 9월 말까지 5개월 동안 푸시 토큰 미저장과 토큰 갱신 실패가 남아 있었다." style="--h: 560">
+<div class="zone" style="--x: 60; --y: 40; --w: 221; --h: 480">4월</div>
+<div class="zone" style="--x: 287; --y: 40; --w: 208; --h: 480">5월</div>
+<div class="zone" style="--x: 501; --y: 40; --w: 201; --h: 480">6월</div>
+<div class="zone" style="--x: 708; --y: 40; --w: 208; --h: 480">7월</div>
+<div class="zone" style="--x: 922; --y: 40; --w: 208; --h: 480">8월</div>
+<div class="zone" style="--x: 1136; --y: 40; --w: 201; --h: 480">9월</div>
+<div class="zone" style="--x: 1343; --y: 40; --w: 191; --h: 480">10월</div>
+<div class="card" style="--x: 66; --y: 120; --w: 173; --h: 50"></div>
+<span class="note" style="--x: 260; --y: 115"><b>26일 만에 2.0.0</b><br />3/30부터 4/24</span>
+<div class="card key" style="--x: 266; --y: 210; --w: 1056; --h: 110"><small>4월 말부터 9월 말 · 5개월</small><b>푸시 토큰 미저장 · 토큰 갱신 실패</b></div>
+<div class="card" style="--x: 763; --y: 355; --w: 42; --h: 50"></div>
+<span class="note" style="--x: 835; --y: 350"><b>디자인 시스템 재구축</b><br />7/10부터 7/15</span>
+<div class="card" style="--x: 1322; --y: 440; --w: 69; --h: 50"></div>
+<span class="note" style="--x: 1000; --y: 435"><b>운영 체계 · 결함 발견</b><br />9/29부터 10/8</span>
+</div>
+</div>
+<figcaption>26일 만에 출시했지만, 결함 두 건은 운영 체계를 만들 때까지 5개월 동안 드러나지 않았다.</figcaption>
+</figure>
 
 ## 넘겨받은 v1의 상태
 
@@ -94,7 +114,16 @@ Sonos는 2024년 5월 처음부터 다시 쓴 앱을 모든 사용자에게 한 
 
 v1의 `useFetch`와 `useState`가 하던 일을 성격별로 나눴다.
 
-![v1의 useFetch와 useEffect, 필드별 useState, Recoil atom 6개, 평면 폴더가 v2에서 각각 TanStack Query, react-hook-form과 zod, Context와 zustand, FSD 6레이어와 dependency-cruiser로 바뀐 대응 관계. TanStack Query가 강조돼 있다](../../assets/images/blog/expo-app-solo-rewrite/diagram-v1-v2-mapping.png)
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>v1</span><span>v2</span></li>
+<li><div class="card"><small>서버 상태</small><b>useFetch + useEffect<wbr />([data])</b></div><div class="card key"><b>TanStack Query</b></div></li>
+<li><div class="card"><small>폼</small><b>필드마다 useState</b></div><div class="card"><b>react-hook-form + zod</b></div></li>
+<li><div class="card"><small>전역 상태</small><b>Recoil atom 6개</b></div><div class="card"><b>Context(세션) · zustand(UI 피드백)</b></div></li>
+<li><div class="card"><small>폴더 구조</small><b>평면 폴더</b></div><div class="card"><b>FSD 6레이어 · dependency-cruiser</b></div></li>
+</ul>
+<figcaption>화면마다 직접 처리하던 서버 상태, 폼, 전역 상태를 역할별 도구로 나눴다.</figcaption>
+</figure>
 
 | 역할         | 선택                   | 이유                                                                                         |
 | ------------ | ---------------------- | -------------------------------------------------------------------------------------------- |
@@ -111,7 +140,17 @@ Recoil은 2025년 1월 1일 저장소가 아카이브됐다([GitHub](https://git
 
 폴더 구조는 FSD를 따랐다. expo-router의 라우트 파일은 `src/app`에 두되, 화면 컴포넌트 하나만 렌더링하게 했다. 로직은 전부 아래 레이어에 있다.
 
-![app, pages 15개, widgets 8개, features 18개, entities 26개, shared 순서로 위에서 아래로만 참조하는 FSD 레이어. entities에서 pages로 거슬러 올라가는 역방향 import는 dependency-cruiser가 error로 막고, 슬라이스 밖에서는 index.ts만 쓸 수 있다](../../assets/images/blog/expo-app-solo-rewrite/diagram-fsd-layers.png)
+<figure class="diagram">
+<ol class="stack">
+<li><div class="card"><b>app/</b><small>expo-router 라우트</small></div></li>
+<li><div class="card"><b>pages/</b><small>15개 · 화면 단위 조립</small></div></li>
+<li><div class="card"><b>widgets/</b><small>8개 · 여러 화면이 쓰는 큰 블록</small></div></li>
+<li><div class="card"><b>features/</b><small>18개 · 로그인, 결재, 문서 작성</small></div></li>
+<li><div class="card"><b>entities/</b><small>26개 · 도메인 모델, API, queryKey</small></div></li>
+<li><div class="card"><b>shared/</b><small>API 클라이언트, 공용 UI, 설정</small></div></li>
+</ol>
+<figcaption>위에서 아래로만 import한다. 거꾸로 import하거나 슬라이스의 index.ts를 거치지 않으면 dependency-cruiser가 error로 막는다.</figcaption>
+</figure>
 
 ```tsx
 // src/app/index.tsx

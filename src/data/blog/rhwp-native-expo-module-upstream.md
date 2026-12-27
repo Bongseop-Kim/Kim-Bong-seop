@@ -23,7 +23,14 @@ description: 문서 본문 에디터를 CKEditor에서 오픈소스 rhwp로 바�
 
 이 글은 모바일 앱에 rhwp를 넣은 과정을 다룬다. rhwp에는 JSON을 주고받는 C ABI와 iOS 패키징, Flutter 참조 에디터가 이미 있었다. 나는 엔진을 포크해 Rust 코드를 고치고 Android용 JNI 연결(C·Kotlin)을 새로 썼다. 앱에는 엔진을 감싼 Expo 로컬 모듈(Swift 145줄, Kotlin 128줄)과 에디터 화면을 만들었다. 제품 기획과 무관한 엔진 결함 4건은 upstream에 이슈와 PR로 올렸고 모두 반영됐다.
 
-![upstream rhwp에서 fork한 내 포크에 C ABI 함수·편집 명령, 엔진 버그 수정 2건, JNI 연결·Android 패키징을 더하고 Release로 Expo 앱의 Swift·Kotlin 모듈에 전달하며, 포크에서 upstream으로 PR 4건이 반영된 흐름](../../assets/images/blog/rhwp-native-expo-module-upstream/diagram-fork-upstream.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>upstream rhwp</small><b>Rust 엔진<br />C ABI · iOS 패키징</b></div></li>
+<li><div class="card key"><small>내 포크</small><b>편집 명령 추가<br />JNI · Android 패키징</b></div><div class="card"><small>upstream에 반영</small><b>엔진 결함 PR 4건</b></div></li>
+<li><div class="card"><small>Expo 앱</small><b>Swift · Kotlin 모듈<br />에디터 화면</b></div></li>
+</ol>
+<figcaption>포크에서 편집 명령과 Android 지원을 더해 앱에 넣고, 엔진 결함 수정은 upstream으로 돌려보냈다.</figcaption>
+</figure>
 
 ## 엔진을 앱 프로세스 안에서
 
@@ -35,7 +42,15 @@ description: 문서 본문 에디터를 CKEditor에서 오픈소스 rhwp로 바�
 
 에디터 화면은 이렇게 동작한다. 엔진이 쪽을 그림으로 그려 주면 앱은 그 위에 캐럿을 겹쳐 그린다. 키 입력은 화면에 보이지 않는 RN `TextInput`이 받는다. RN `TextInput`은 한글 조합 이벤트를 주지 않으므로 조합은 OS에 맡기고, 앱은 입력란 글의 이전 값과 새 값의 차이만 엔진에 보낸다. 문단 전체를 갈아 끼우면 굵게·색 같은 서식이 하나로 합쳐지기 때문에 바뀐 범위만 교체했다. 이 화면 코드가 2,281줄이다.
 
-![숨은 TextInput이 받은 글에서 앱이 이전 값과 새 값의 바뀐 범위만 JSON으로 Rust 엔진에 보내고, 엔진이 돌려준 PNG와 캐럿 위치로 화면의 쪽 그림과 캐럿을 그리는 입력 경로](../../assets/images/blog/rhwp-native-expo-module-upstream/diagram-editor-input.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>숨은 TextInput</small><b>키 입력<br />한글 조합</b></div></li>
+<li><div class="card key"><small>앱</small><b>이전 값과 비교해<br />바뀐 범위만 전송</b></div></li>
+<li><div class="card"><small>Rust 엔진</small><b>편집 반영<br />쪽 렌더</b></div></li>
+<li><div class="card"><small>화면</small><b>쪽 그림 위에<br />캐럿 표시</b></div></li>
+</ol>
+<figcaption>앱은 입력란에서 바뀐 범위만 JSON으로 엔진에 보내고, 엔진이 돌려준 쪽 그림과 캐럿 위치로 화면을 그린다.</figcaption>
+</figure>
 
 ## 포크에서 고친 Rust 엔진과 새로 쓴 JNI 연결
 

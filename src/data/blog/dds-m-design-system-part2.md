@@ -48,7 +48,23 @@ description: 화면 코드를 측정해 보니 디자인 시스템 규칙이 프
 
 두 경로는 성격이 다르다. 문서는 판단을 전달한다. "API 목록이면 `SinglePicker`"처럼 정적 검사로 판정할 수 없는 선택은 문서에만 둘 수 있다. 검사는 기계적 규칙을 전달한다. hex 금지나 spacing 토큰 강제처럼 판정이 기계적인 규칙을 문서에만 두면, 에이전트는 문서를 읽고도 주변 코드의 `useStyles()`를 따라 쓴다. 주변 코드가 문서보다 가까운 예시이기 때문이다.
 
-![문서는 SinglePicker 선택 같은 판단을, 검사는 hex 금지·dds/prefer-style-props 같은 기계적 규칙을 에이전트에게 전달한다](../../assets/images/blog/dds-m-rules-lint-agents/diagram-docs-vs-checks.png)
+<figure class="diagram">
+<div class="cols">
+<section><strong>문서: 판단이 필요한 규칙</strong>
+<ol>
+<li><div class="card"><small>AGENTS.md 표</small><b>ChipSelect vs SinglePicker</b></div></li>
+<li><div class="card"><small>AGENTS.md 표</small><b>fg.neutralMuted vs 새 역할</b></div></li>
+</ol>
+</section>
+<section><strong>검사: 기계적으로 판정하는 규칙</strong>
+<ol>
+<li><div class="card"><small>lint · typecheck 출력</small><b>hex 금지</b></div></li>
+<li><div class="card"><small>lint · typecheck 출력</small><b>dds/prefer-style-props</b></div></li>
+</ol>
+</section>
+</div>
+<figcaption>고르는 일은 문서로, 맞고 틀림이 분명한 규칙은 검사로 에이전트에게 전달한다.</figcaption>
+</figure>
 
 규칙이 에이전트에게 닿는 경로도 따져 봤다. Claude Code가 자동으로 읽는 파일은 루트 `CLAUDE.md`와 그 안의 `@AGENTS.md`뿐이다. `packages/dds-m/AGENTS.md`는 루트 문서의 "UI 작업 전 읽는다"는 지시를 에이전트가 따를 때만 읽힌다. 화면 파일만 고치는 세션에서는 이 지시를 건너뛰어도 막는 장치가 없었다.
 
@@ -89,7 +105,15 @@ raw hex 31건은 대부분 이유가 있었다. 결재 문서 HTML 템플릿, NF
 
 ## 동결 308건을 0건으로 줄였다
 
-![dds/prefer-style-props 동결 개수가 308, 109, 56을 거쳐 0으로 줄어든 단계](../../assets/images/blog/dds-m-rules-lint-agents/diagram-suppressions.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>규칙을 error로 켜고 동결</small><b>308건</b></div></li>
+<li><div class="card"><small>간격 · 색을 prop으로</small><b>109건</b></div></li>
+<li><div class="card"><small>카드를 ItemCard로</small><b>56건</b></div></li>
+<li><div class="card key"><small>네이티브 prop은 제외</small><b>0건</b></div></li>
+</ol>
+<figcaption>모양이 같은 것부터 옮겨 동결 308건을 109건, 56건, 0건으로 줄였다.</figcaption>
+</figure>
 
 B부터 G까지는 기계적으로 옮길 수 있는 모양이라 먼저 옮겼다. 패턴 하나를 끝낼 때마다 `npx eslint . --prune-suppressions`로 동결 개수를 줄였고, 308건이 109건이 됐다. 옮기는 김에 쓰지 않는 스타일도 지웠다. `RegularEvaluationForm` 한 파일에서만 19개가 나왔다.
 
@@ -179,7 +203,14 @@ A 모양(카드)은 `AssessmentUnitEditor`의 작업 카드와 표준 위험 카
 
 웹뷰 프론트는 Next.js와 antd로 만든다. RN 컴포넌트는 웹에서 돌지 않으므로 나눌 수 있는 것은 토큰 값과 UX 라이팅 규칙이다.
 
-![TS 토큰 원본에서 RN 앱은 토큰과 컴포넌트를, 웹뷰는 CSS 변수와 antd theme만 가져가는 구조](../../assets/images/blog/dds-m-rules-lint-agents/diagram-webview-share.png)
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>나누는 것</span><span>받는 쪽</span></li>
+<li><div class="card"><small>TS 토큰 원본 그대로</small><b>토큰 + dds-m 컴포넌트</b></div><div class="card"><b>RN 앱</b></div></li>
+<li><div class="card"><small>TS 토큰 원본에서 생성</small><b>CSS 변수 · antd theme</b></div><div class="card"><small>RN 컴포넌트는 쓰지 않음</small><b>웹뷰 (Next.js · antd)</b></div></li>
+</ul>
+<figcaption>RN 앱은 토큰과 컴포넌트를 함께 쓰고, 웹뷰는 같은 토큰에서 만든 CSS 변수와 antd theme만 가져간다.</figcaption>
+</figure>
 
 토큰 원본인 `palette.ts`·`semantic.ts`·`tokens.ts`는 RN을 import하지 않는다. 이 상태를 `dds-m-foundation-no-react-native` 규칙으로 고정했다. 그래서 node 스크립트가 원본을 읽어 웹 형식으로 낼 수 있다. `gen:tokens`에 출력 두 개를 더했다.
 

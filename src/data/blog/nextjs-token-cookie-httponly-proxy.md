@@ -41,7 +41,14 @@ description: JS가 읽던 토큰 쿠키를 서버 전용으로 바꾸면서 Next
 
 Next 16의 `proxy.ts`(이전 이름 middleware)는 rewrites보다 먼저 실행되고, rewrite 대상의 요청 헤더를 바꿀 수 있다. 그래서 토큰을 HttpOnly 쿠키에 두고, `proxy.ts`가 `/backend` 요청마다 쿠키에서 토큰을 꺼내 `Authorization`을 붙이게 했다. 화면 코드 15곳은 헤더를 붙이던 줄만 지우면 됐다.
 
-![브라우저의 요청이 Next proxy에서 쿠키의 토큰으로 Authorization 헤더를 붙이고 CSRF 검사를 거친 뒤 rewrite로 Spring에 전달되며, 브라우저 JS에는 표시 쿠키만 보이는 구조](../../assets/images/blog/nextjs-token-cookie-httponly-proxy/diagram-proxy-header.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>브라우저 JS</small><b>표시 쿠키<br />loggedin=1만 보임</b></div><div class="card dash"><small>토큰 만료 응답</small><b>/api/auth/<wbr />refresh가<br />새 HttpOnly 쿠키 저장</b></div></li>
+<li><div class="card key"><small>Next proxy.ts</small><b>HttpOnly 쿠키 →<br />Authorization</b></div><div class="card dash"><small>다른 출처의 쓰기 요청</small><b>403</b></div></li>
+<li><div class="card"><small>Spring</small><b>Authorization 헤더<br />액션 토큰 필터</b></div></li>
+</ol>
+<figcaption>토큰은 브라우저 JS에 보이지 않고, proxy가 쿠키에서 꺼내 Authorization 헤더로 바꿔 Spring에 넘긴다.</figcaption>
+</figure>
 
 ```ts
 // proxy.ts, 단순화한 예

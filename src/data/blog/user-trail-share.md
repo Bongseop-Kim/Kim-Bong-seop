@@ -24,7 +24,15 @@ description: 앱이 죽지 않는 기능 오류를 추적하려고 화면 이동
 
 기준 환경은 모바일 v2.0.34, Expo SDK 57, React Native 0.86, Hermes다.
 
-![기록 지점 7곳이 링 버퍼로 들어가고, 1초 묶음 또는 동기 즉시 쓰기로 trail.json에 저장된 뒤, 사용 기록 받기로 .txt 파일이 되어 고객이 보내는 흐름을 보여 주는 구성도](../../assets/images/blog/mobile-user-trail-share/diagram-architecture.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>기록 지점</small><b>화면 이동 · API 호출 · 오류</b></div></li>
+<li><div class="card"><small>링 버퍼</small><b>최근 500건<br />또는 3일</b></div></li>
+<li><div class="card key"><small>trail.json</small><b>평소 1초 단위로<br />묶어 쓰기</b></div><div class="card dash"><small>치명 오류 · 백그라운드</small><b>동기로 즉시 쓰기</b></div></li>
+<li><div class="card"><small>사용 기록 받기</small><b>.txt 파일을<br />고객이 직접 전송</b></div></li>
+</ol>
+<figcaption>기록은 폰 안의 파일에만 쌓이고, 고객이 버튼을 누른 순간에만 고객이 고른 곳으로 나간다.</figcaption>
+</figure>
 
 ## 크래시 수집기에 남지 않는 기능 오류
 

@@ -184,6 +184,9 @@ html[data-theme="dark"] :is(.diagram, .diagram-defs) {
 }
 
 @container (max-width: 560px) {
+  .diagram .card {
+    padding-inline: 10px;
+  }
   .diagram .flow {
     grid-auto-flow: row;
   }

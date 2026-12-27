@@ -57,7 +57,14 @@ description: 결제와 소셜 로그인이 붙은 쇼핑몰의 도메인을 한 
 
 동시 운영에서 손이 간 곳은 소셜 로그인이었다. OAuth `redirect_uri`와 로그인 뒤 돌아갈 프론트 주소가 설정값 한 쌍으로 고정돼 있었기 때문이다. `.com`으로 들어온 사용자가 로그인하면 `.shop`으로 돌아가게 된다.
 
-![essesion.shop과 essesion.com 브라우저가 각각 프록시 Worker 하나에 붙은 api.essesion.shop, api.essesion.com 커스텀 도메인을 부르고, API가 허용 쌍 목록에서 접속 호스트에 맞는 프론트 주소를 고르는 동시 운영 구조](../../assets/images/blog/domain-move-dual-run-cutover/diagram-dual-run.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>브라우저</small><b>essesion.shop<br />essesion.com</b></div></li>
+<li><div class="card"><small>프록시 Worker 하나</small><b>api.essesion.shop<br />api.essesion.com</b></div></li>
+<li><div class="card key"><small>API · 허용 쌍 목록</small><b>접속 호스트와 짝인<br />프론트 주소 선택</b></div><div class="card dash"><small>목록 밖 호스트</small><b>기본 쌍</b></div></li>
+</ol>
+<figcaption>두 도메인은 각자 자기 API 주소를 부르고, API는 접속한 호스트와 짝인 프론트로 돌려보낸다.</figcaption>
+</figure>
 
 프론트는 접속한 도메인과 같은 도메인의 API를 부르게 했다. 로그인 유지 쿠키가 `SameSite=Lax`라서, `essesion.com` 화면이 `api.essesion.shop`을 부르면 교차 사이트 요청이 되어 쿠키가 실리지 않는다.
 
@@ -108,7 +115,14 @@ def site_pair(self, forwarded_host: str | None) -> tuple[str, str]:
 
 구 도메인의 리다이렉트는 Cloudflare Single Redirect로 호스트마다 하나씩 만들었다. 루트, `www.`, `app.`은 `essesion.com`으로, `admin.`은 `admin.essesion.com`으로 보내고 경로와 쿼리는 보존한다.
 
-![구 도메인 essesion.shop의 화면 주소 4개(루트, www, app, admin)는 301로 essesion.com과 admin.essesion.com으로 넘어가고, api와 assets는 리다이렉트 없이 프록시 Worker가 200으로 응답하는 구조](../../assets/images/blog/domain-move-dual-run-cutover/diagram-cutover-redirect.png)
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>구 도메인 essesion.shop</span><span>응답</span></li>
+<li><div class="card"><small>화면 주소 4개</small><b>essesion.shop<br />www. · app. · admin.</b></div><div class="card"><small>301, 경로와 쿼리 보존</small><b>essesion.com<br />admin.<wbr />essesion.com</b></div></li>
+<li><div class="card"><small>API · 이미지</small><b>api. · assets.</b></div><div class="card"><small>프록시 Worker</small><b>리다이렉트 없이 200</b></div></li>
+</ul>
+<figcaption>화면 주소만 새 도메인으로 넘기고, POST와 웹훅을 받는 api와 assets는 구 주소에서 그대로 응답한다.</figcaption>
+</figure>
 
 존 전체를 와일드카드 한 줄로 넘기지 않은 것은 `api.`와 `assets.` 때문이다. 301과 302는 POST를 GET으로 바꿀 수 있고([Cloudflare Single Redirects 설정 문서](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/settings/)), 웹훅이나 서버 간 호출이 리다이렉트를 따른다는 보장이 없다. 그래서 두 호스트는 리다이렉트하지 않고 구 주소 그대로 응답하게 두었다.
 

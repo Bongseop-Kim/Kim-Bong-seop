@@ -44,7 +44,14 @@ description: 평면 토큰 위에는 역할 규칙을 얹을 수 없어서, 토�
 | variant  | `Solid`, `Weak`, `Muted`, `Subtle`, `Strong`                      | `fg.neutralMuted`      |
 | state    | 필요한 역할에만 `Pressed`                                         | `bg.brandSolidPressed` |
 
-![팔레트 blue500·blue400이 시맨틱 토큰 bg.brandSolid의 light·dark 값이 되고, 화면은 Box bg prop에 이름 하나만 쓰는 흐름](../../assets/images/blog/dds-m-token-grammar-package-boundary/diagram-token-flow.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>팔레트</small><b>blue500<br />blue400</b></div></li>
+<li><div class="card key"><small>시맨틱 토큰</small><b>bg.brandSolid</b><small>light → blue500<br />dark → blue400</small></div></li>
+<li><div class="card"><small>프리미티브 prop</small><b>&lt;Box bg="bg.brandSolid"&gt;</b></div></li>
+</ol>
+<figcaption>화면은 토큰 이름 하나만 쓰고, light와 dark의 실제 색은 시맨틱 토큰에서 갈린다.</figcaption>
+</figure>
 
 light/dark는 시맨틱 계층에서만 갈리게 했다. fg/bg/stroke와 그림자는 모드별로 매핑하고, 간격·라운드·타이포·모션은 두 모드가 같은 값을 쓴다. 그래서 화면 코드는 `bg.layerDefault`라는 이름 하나만 알면 된다. 모드 전환은 앱 루트의 `DdsProvider mode={mode}`가 맡고, `mode`는 `useColorScheme()`에서 온다.
 
@@ -106,7 +113,14 @@ i18n도 패키지에 넣지 않았다. 레거시 `packages/ui`는 2026년 5월�
 | 사용자 문구 | 컴포넌트 prop                                       |
 | 피드백 큐   | 앱의 `@shared/feedback`(`ui.toast`·`ui.alert`)      |
 
-![앱은 문구·아이콘·mode를 prop으로 dds-m에 넘기고, dds-m에서 앱 코드로의 import는 dds-m-no-app-import 규칙이 막는 경계](../../assets/images/blog/dds-m-token-grammar-package-boundary/diagram-package-boundary.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>앱 src/</small><b>apiClient · router · i18n</b></div></li>
+<li><div class="card"><small>prop으로 전달</small><b>문구 · 아이콘 · mode</b></div></li>
+<li><div class="card key"><small>@dds-m</small><b>토큰과 RN만 사용</b></div><div class="card dash"><small>앱 코드를 import</small><b>dds-m-no-app-import가 차단</b></div></li>
+</ol>
+<figcaption>앱은 필요한 것을 prop으로 넘기고, dds-m이 앱 코드를 import하면 규칙이 막는다.</figcaption>
+</figure>
 
 도메인을 아는 컴포넌트는 `src/shared/ui/`에 뒀다. `WorkerPicker`, `FilePicker`, `DocumentFormLayout`이 그 예다. 이 컴포넌트들은 apiClient와 DTO를 쓰고, 그리기는 dds-m 컴포넌트로 한다. `Document*`, `Approval*` 같은 이름이 dds-m에 들어가면 경계가 깨진 것이다.
 

@@ -71,9 +71,29 @@ Plane 키는 예외였다. 회사가 발급하는 계정이라 전용 계정을 
 
 루틴은 셋을 만들었다. 이슈를 처리하는 본 루틴, 웹훅이 놓친 이슈를 찾는 스윕 루틴, 읽기 전용 검증에 쓰는 프로브 루틴이다.
 
-![사내 GitLab, Claude 클라우드 샌드박스의 본 루틴과 스윕 루틴, 허용된 외부 호스트 사이의 호출 관계와 권한 경계를 보여 주는 구성도](../../assets/images/blog/gitlab-issue-claude-routine/diagram-architecture.png)
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>GitLab 웹훅</small><b>이슈 번호와<br />action만 전달</b></div><div class="card dash"><small>웹훅이 놓친 이슈</small><b>매시 스윕 루틴이<br />대신 호출</b></div></li>
+<li><div class="card key"><small>본 루틴</small><b>판정 · 수정 · 검사</b></div><div class="card dash"><small>사람이 정할 일</small><b>Plane Todo</b></div></li>
+<li><div class="card"><small>GitLab</small><b>ai/* 브랜치 · MR</b></div></li>
+<li><div class="card"><small>Maintainer(사람)</small><b>검토 후 main 머지</b></div></li>
+</ol>
+<figcaption>웹훅이 본 루틴을 깨우면 루틴은 MR까지만 만들고, main에 넣는 일은 사람이 한다.</figcaption>
+</figure>
 
-그림에서 GitLab 쪽으로 가는 화살표는 토큰 범위 안에서만 동작한다. 본 루틴은 Developer 토큰으로 댓글·라벨·`ai/*` 브랜치·MR만 만들 수 있고, `main`에 넣는 것은 Maintainer뿐이다. 샌드박스에서 나가는 연결은 네트워크 허용 목록에 있는 호스트로만 한정했다.
+GitLab으로 가는 요청은 토큰 범위 안에서만 동작한다. 본 루틴은 Developer 토큰으로 댓글·라벨·`ai/*` 브랜치·MR만 만들 수 있고, `main`에 넣는 것은 Maintainer뿐이다. 샌드박스에서 나가는 연결은 네트워크 허용 목록에 있는 호스트로만 한정했다.
+
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>누가 어디에</span><span>허용한 범위</span></li>
+<li><div class="card"><small>본 루틴</small><b>웹 · 백엔드 프로젝트</b></div><div class="card"><small>read_api 토큰</small><b>원본 MR diff 읽기</b></div></li>
+<li><div class="card"><small>본 루틴</small><b>모바일 프로젝트</b></div><div class="card"><small>Developer 토큰</small><b>댓글 · 라벨 · ai/* 브랜치 · MR</b></div></li>
+<li><div class="card"><small>스윕 루틴</small><b>모바일 프로젝트</b></div><div class="card"><b>GET</b></div></li>
+<li><div class="card"><small>샌드박스</small><b>외부 인터넷</b></div><div class="card"><small>네트워크 허용 목록</small><b>Plane · npm 레지스트리 · Anthropic API</b></div></li>
+<li><div class="card"><small>Maintainer(사람)</small><b>main 브랜치</b></div><div class="card"><small>보호 브랜치</small><b>push · merge</b></div></li>
+</ul>
+<figcaption>권한은 토큰 범위, 네트워크 허용 목록, main 보호 브랜치로 막고, 러너가 브랜치를 실행하지 않게 CI/CD는 껐다.</figcaption>
+</figure>
 
 ```text
 트리거 A (웹훅, Issues)    새 이슈, 이슈 닫힘
