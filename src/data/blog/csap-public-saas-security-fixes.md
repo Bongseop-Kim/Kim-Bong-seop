@@ -4,7 +4,7 @@ pubDatetime: 2026-11-09T00:00:00Z
 title: "CSAP 공공판 출시 전 보안 결함 조치 — 비로그인 링크와 RLS, 마스킹 값 덮어쓰기, 요청 로그, AI 사진 위치정보"
 slug: csap-public-saas-security-fixes
 featured: false
-draft: false
+draft: true
 tags:
   - security
   - postgresql
@@ -95,11 +95,11 @@ API 요청 로그 테이블은 요청 본문을 2,000자까지 저장하도록 �
 
 ## 외부 AI로 가는 사진의 GPS: 서버 판정과 fail-closed
 
-현장 사진을 외부 AI 서버로 보내 분석하는 기능이 있었다. 보내는 사진에는 GPS 위치와 촬영 기기 정보가 담긴 EXIF 메타데이터가 그대로 있었고, AI 기능을 기능별로 끌 수도 없었다. 이 부분은 공통 장치 없이 처음부터 만들었다.
+사진을 외부 AI 서버로 보내 분석하는 기능이 있었다. 보내는 사진에는 GPS 위치와 촬영 기기 정보가 담긴 EXIF 메타데이터가 그대로 있었고, AI 기능을 기능별로 끌 수도 없었다. 이 부분은 공통 장치 없이 처음부터 만들었다.
 
 <figure class="diagram">
 <ol class="flow">
-<li><div class="card"><small>현장 사진</small><b>EXIF<br />GPS · 기기</b></div></li>
+<li><div class="card"><small>사진</small><b>EXIF<br />GPS · 기기</b></div></li>
 <li><div class="card"><small>브라우저</small><b>canvas<br />다시 그리기</b></div><div class="card dash"><small>변환 실패</small><b>전송 중단</b></div></li>
 <li><div class="card key"><small>서버</small><b>ImageIO 판정<br />후 다시 그리기</b></div><div class="card dash"><small>이미지 아님</small><b>거부</b></div></li>
 <li><div class="card"><small>외부 AI</small><b>메타데이터 없음</b></div><div class="card dash"><small>스위치 조회 실패</small><b>기능 꺼짐</b></div></li>

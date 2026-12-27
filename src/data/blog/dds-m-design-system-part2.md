@@ -16,7 +16,7 @@ description: 화면 코드를 측정해 보니 디자인 시스템 규칙이 프
 
 ![문서의 규칙을 lint와 hook으로: AGENTS.md의 규칙이 lint와 hook을 거쳐 화면 코드 검사로 이어지는 흐름](../../assets/images/blog/dds-m-rules-lint-agents/cover.png)
 
-[1부](/posts/dds-m-token-grammar-package-boundary)에서 되고세이퍼 모바일 앱의 디자인 시스템 dds-m을 설명했다. 색은 `fg.*`/`bg.*`/`stroke.*` 역할 토큰으로, 간격은 `x` 스케일로 쓰고, 레이아웃은 `Box`·`VStack` 같은 프리미티브의 prop으로 조립한다. 판단이 필요한 규칙은 `packages/dds-m/AGENTS.md`의 표에 뒀다.
+[1부](/posts/dds-m-token-grammar-package-boundary)에서 업무용 SaaS 모바일 앱의 디자인 시스템 dds-m을 설명했다. 색은 `fg.*`/`bg.*`/`stroke.*` 역할 토큰으로, 간격은 `x` 스케일로 쓰고, 레이아웃은 `Box`·`VStack` 같은 프리미티브의 prop으로 조립한다. 판단이 필요한 규칙은 `packages/dds-m/AGENTS.md`의 표에 뒀다.
 
 이 앱의 화면 코드는 상당 부분 AI 에이전트가 쓴다. 2026년 10월 2일, 규칙이 화면 코드에서 실제로 지켜지는지 `src/`를 측정했다. 패키지 안은 깨끗했지만 화면 코드는 그렇지 않았다.
 
@@ -34,7 +34,7 @@ description: 화면 코드를 측정해 보니 디자인 시스템 규칙이 프
 | 숫자 spacing prop(`p={16}`)                                                 | 0건                                                                                      |
 | 어디서도 쓰지 않는 시맨틱 토큰                                              | 4개(`shimmerHighlight`, `imageScrim`, `positiveSolidPressed`, `informativeSolidPressed`) |
 
-가장 많은 것은 `theme` 값으로 스타일 객체를 만드는 코드였다. `AssessmentUnitEditor`의 `useStyles()`는 `borderColor: theme.color.stroke.neutral`, `paddingHorizontal: theme.dimension.x.x4`처럼 토큰 값을 쓰지만 프리미티브를 거치지 않는다. 레거시 `createThemedStyles`와 같은 모양이다.
+가장 많은 것은 `theme` 값으로 스타일 객체를 만드는 코드였다. 평가 문서 편집 화면의 `useStyles()`는 `borderColor: theme.color.stroke.neutral`, `paddingHorizontal: theme.dimension.x.x4`처럼 토큰 값을 쓰지만 프리미티브를 거치지 않는다. 레거시 `createThemedStyles`와 같은 모양이다.
 
 토큰을 쓰므로 색이 틀리지는 않는다. 성능 문제도 아니다. RN 0.86.3의 `StyleSheet.create`는 개발 모드에서 객체를 freeze한 뒤 그대로 돌려주고, React Compiler는 `use*` 훅 안의 계산도 메모한다. [Ignite](https://github.com/infinitered/ignite/blob/master/docs/concept/Styling.md)는 theme 함수로 스타일을 만드는 방식을 공식 권장한다.
 
@@ -87,7 +87,7 @@ lint 메시지는 고치는 방법을 한 줄로 적었다. 에이전트는 그 
 
 ESLint 설정은 옛 eslintrc 형식이어서 flat config(`eslint.config.js`)로 먼저 옮겼다. ESLint v10으로도 올리려 했지만 `eslint-config-expo`가 쓰는 `eslint-plugin-react@7.37.5`가 v10에서 `contextOrFilename.getFilename is not a function`으로 깨져 9.39.4에 남겼다. flat 기본값이 새로 켜는 경고(`import/no-duplicates` 등)는 전환 전 결과와 맞추려고 껐다.
 
-raw hex 31건은 대부분 이유가 있었다. 결재 문서 HTML 템플릿, NFPA 도표의 표준 색, 위험성 매트릭스의 등급 색, `DdsProvider` 바깥에서 그리는 `AppErrorFallback`이 여기에 든다. 이런 파일에는 `eslint-disable`과 사유를 달았다. HTML 템플릿은 hex가 100줄이 넘어 줄 단위가 아니라 파일 단위로 껐다. 그 대가로 이 파일들에는 새 hex가 들어와도 규칙이 막지 못한다. hex 원본인 `palette.ts`와 `app.config.ts`는 설정에서 제외했다.
+raw hex 31건은 대부분 이유가 있었다. 결재 문서 HTML 템플릿, 표준 규격이 정한 도표 색, 등급표의 색, `DdsProvider` 바깥에서 그리는 `AppErrorFallback`이 여기에 든다. 이런 파일에는 `eslint-disable`과 사유를 달았다. HTML 템플릿은 hex가 100줄이 넘어 줄 단위가 아니라 파일 단위로 껐다. 그 대가로 이 파일들에는 새 hex가 들어와도 규칙이 막지 못한다. hex 원본인 `palette.ts`와 `app.config.ts`는 설정에서 제외했다.
 
 `theme` 직접 사용은 로컬 규칙 `dds/prefer-style-props`로 잡았다. `src/pages`, `src/widgets`, `src/features`에 켰고, 값이 `theme.dimension|color|radius...` 접근 그 자체인 객체 속성만 잡는다. `insets.bottom + theme...`처럼 계산이 섞인 값과 SVG `fill` 같은 JSX 속성은 대상에서 뺐다. 이 기준으로 잡힌 위반은 43개 파일, 308건이었고 전부 동결했다.
 
@@ -117,13 +117,13 @@ raw hex 31건은 대부분 이유가 있었다. 결재 문서 HTML 템플릿, NF
 
 B부터 G까지는 기계적으로 옮길 수 있는 모양이라 먼저 옮겼다. 패턴 하나를 끝낼 때마다 `npx eslint . --prune-suppressions`로 동결 개수를 줄였고, 308건이 109건이 됐다. 옮기는 김에 쓰지 않는 스타일도 지웠다. `RegularEvaluationForm` 한 파일에서만 19개가 나왔다.
 
-A 모양(카드)은 `AssessmentUnitEditor`의 작업 카드와 표준 위험 카드를 `ItemCard`로 바꿨다. 점검표 시설 정보 패널처럼 제목+본문 구조가 아니고 테두리 색도 다른 곳은 `ItemCard`를 쓰지 않고 prop으로 옮겼다. 109건이 56건이 됐다. `ItemCard`로 바꾼 카드는 모양이 달라졌다. 헤더가 회색 배경이 되고 테두리가 `stroke.neutral`에서 `stroke.neutralWeak`로 옅어졌다.
+A 모양(카드)은 평가 문서 편집 화면의 카드 두 종류를 `ItemCard`로 바꿨다. 점검표 시설 정보 패널처럼 제목+본문 구조가 아니고 테두리 색도 다른 곳은 `ItemCard`를 쓰지 않고 prop으로 옮겼다. 109건이 56건이 됐다. `ItemCard`로 바꾼 카드는 모양이 달라졌다. 헤더가 회색 배경이 되고 테두리가 `stroke.neutral`에서 `stroke.neutralWeak`로 옅어졌다.
 
 남은 56건 중 19건은 인라인 `contentContainerStyle`·`columnWrapperStyle`이었다. 스크롤 컴포넌트의 내용 컨테이너 스타일은 네이티브 prop이라 `Box`나 `Stack` prop으로 옮길 수 없다. `dds/prefer-style-props`는 이 두 속성 안을 잡지 않는다. 나머지 37건은 prop으로 옮기거나, 스타일 팩토리(`recoveryScreen.ts`)를 JSX prop으로 풀었다. ScrollView·ExpoImage·WebView의 `style`처럼 옮길 수 없는 곳은 사유를 단 `eslint-disable-next-line`으로 남겼다.
 
 `eslint-suppressions.json`은 `{}`가 됐다. 동결 메커니즘은 그대로 뒀다. 새 규칙을 켤 때 `--suppress-rule`로 다시 쓴다.
 
-검증은 `lint`, `typecheck`, `test`(172 스위트), `check:depcruise`, `check:tokens`로 했다. 실기기(Galaxy A34)에서는 아차사고·위험신고·안전점검·수시 TBM·작업중지요청 등 문서 9종을 dev 서버에 등록하고 대부분을 수정·삭제까지 해 봤다. 이번 변경으로 생긴 회귀는 없었다.
+검증은 `lint`, `typecheck`, `test`(172 스위트), `check:depcruise`, `check:tokens`로 했다. 실기기(Galaxy A34)에서는 문서 9종을 dev 서버에 등록하고 대부분을 수정·삭제까지 해 봤다. 이번 변경으로 생긴 회귀는 없었다.
 
 ## 색인과 배럴, 토큰 사용처를 테스트로 묶었다
 
@@ -191,7 +191,7 @@ A 모양(카드)은 `AssessmentUnitEditor`의 작업 카드와 표준 위험 카
 | 포크   | 원본의 이후 변경을 따라간다                          | `CHANGELOG.md`                                         |
 | 복사   | 파일 하나를 떼어 갈 때 같이 가져갈 것을 안다          | 컴포넌트별 의존 목록, 선언과 일치하는 peerDependencies |
 
-고객사마다 바뀌는 것은 대개 브랜드 색과 폰트다. 화면과 컴포넌트는 `bg.brandSolid` 같은 시맨틱 이름만 쓰므로, 시맨틱 이름이 가리키는 팔레트 값만 바꾸면 된다. `DdsProvider`에 `brand` prop을 더했고, `createSemantic(brand)`가 light/dark 시맨틱을 그 팔레트로 다시 만든다. 기본값은 되고세이퍼 팔레트라 앱 화면은 그대로다. 폰트는 이미 `typography.ts`의 `fontFamilies` 한 객체에 모여 있어 주입점을 따로 만들지 않았다.
+고객사마다 바뀌는 것은 대개 브랜드 색과 폰트다. 화면과 컴포넌트는 `bg.brandSolid` 같은 시맨틱 이름만 쓰므로, 시맨틱 이름이 가리키는 팔레트 값만 바꾸면 된다. `DdsProvider`에 `brand` prop을 더했고, `createSemantic(brand)`가 light/dark 시맨틱을 그 팔레트로 다시 만든다. 기본값은 원래 앱의 팔레트라 앱 화면은 그대로다. 폰트는 이미 `typography.ts`의 `fontFamilies` 한 객체에 모여 있어 주입점을 따로 만들지 않았다.
 
 브랜드 색 하나로 단계 색을 자동 생성하지는 않았다. 고객사 브랜드의 단계 값은 디자이너가 정한다. 우리가 보장할 것은 바꾼 팔레트에서 brand 면 위 글자가 읽히는지다. `brand.test.ts`가 다른 브랜드를 넘기면 brand 역할 색만 바뀌고 나머지는 그대로인지, `bg.brandSolid` 위 `fg.contrast` 대비가 light 4.5, dark 3.0 이상인지 확인한다. dark를 3.0으로 둔 이유는 기본 브랜드의 dark 대비가 3.75이고, 회사 기준이 "다크 모드는 적당히 읽히면 된다"였기 때문이다. 실기기에서 `서명하기` 버튼도 읽혔다.
 

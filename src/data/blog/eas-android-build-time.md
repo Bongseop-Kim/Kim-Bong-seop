@@ -16,7 +16,7 @@ ogImage: ../../assets/images/blog/eas-android-build-time/cover.png
 
 ![Android 빌드 시간이 28분에서 13분으로 줄어든 결과를 보여 주는 표지 이미지](../../assets/images/blog/eas-android-build-time/cover.png)
 
-되고세이퍼 모바일 앱은 EAS(Expo Application Services) 빌드 서버에서 스토어용 바이너리를 만든다. iOS 빌드는 7분대에 끝났지만 Android 빌드는 중앙값 28분 55초가 걸렸고, 그중 28분 20초가 Gradle 단계였다.
+업무용 SaaS 모바일 앱은 EAS(Expo Application Services) 빌드 서버에서 스토어용 바이너리를 만든다. iOS 빌드는 7분대에 끝났지만 Android 빌드는 중앙값 28분 55초가 걸렸고, 그중 28분 20초가 Gradle 단계였다.
 
 원인은 세 가지로 좁혀졌다. 빌드마다 1,192개 태스크를 캐시 없이 처음부터 실행했고, C++ 코드를 ABI(Application Binary Interface) 4종 모두에 대해 컴파일했고, 릴리즈 빌드에서 lint까지 돌렸다. 이 글은 이 원인들을 어떤 순서로 줄였는지, 그리고 로컬 측정과 EAS 측정이 어디서 어긋났는지 다룬다.
 
@@ -82,7 +82,7 @@ C++ 코드는 ABI마다 한 번씩 컴파일된다.
 | ABI         | 대상 기기                 | 결정                          |
 | ----------- | ------------------------- | ----------------------------- |
 | arm64-v8a   | 최근 Android 폰 거의 전부 | 유지                          |
-| armeabi-v7a | 오래된 32비트 폰          | 현장 저사양 기기 때문에 유지  |
+| armeabi-v7a | 오래된 32비트 폰          | 저사양 기기 때문에 유지  |
 | x86_64      | 에뮬레이터, 일부 크롬북   | 제외 (Play 카탈로그 설치 0건) |
 | x86         | 오래된 에뮬레이터         | 제외 (Play 카탈로그 설치 0건) |
 
