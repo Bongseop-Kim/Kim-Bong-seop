@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-11-10T00:00:00Z
 title: "혼자 맡던 Expo 앱을 새 저장소에서 다시 짓기 — 리뷰 대신 lint 게이트, 출시 뒤에 만든 운영 체계"
 slug: expo-app-solo-rewrite

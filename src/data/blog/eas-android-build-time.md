@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-10-01T03:00:00Z
 title: "EAS Android 빌드 28분을 13분으로 — Gradle 캐시, ccache, ABI 축소, precompiled headers"
 slug: eas-android-build-time

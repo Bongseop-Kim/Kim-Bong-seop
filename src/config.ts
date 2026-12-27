@@ -1,9 +1,9 @@
 export const SITE = {
   website: "https://kim-bong-seop.pages.dev/",
-  author: "Kim Bong-seop",
+  author: "Kim Bongsub",
   profile: "https://github.com/Bongseop-Kim",
   desc: "모바일·프론트엔드 개발자 김봉섭의 기술 블로그",
-  title: "Kim Bong-seop",
+  title: "Kim Bongsub",
 
   lightAndDarkMode: true,
   postPerIndex: 6,

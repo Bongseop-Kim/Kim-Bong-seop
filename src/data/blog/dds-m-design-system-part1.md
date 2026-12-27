@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-10-07T00:00:00Z
 title: "React Native 디자인 시스템을 다시 만든 이유 — 토큰 문법과 앱 코드를 모르는 패키지"
 slug: dds-m-token-grammar-package-boundary

@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-10-01T07:00:00Z
 title: "고객이 보내는 사용 기록으로 앱 오류를 추적하는 시스템 만들기 — Sentry의 breadcrumb 기능을 참고"
 slug: mobile-user-trail-share

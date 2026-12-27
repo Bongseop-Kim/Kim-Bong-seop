@@ -49,7 +49,7 @@
 
 ```markdown
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: YYYY-MM-DDTHH:MM:SSZ
 title: 제목
 slug: url-slug-kebab-case

@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-11-18T05:00:00Z
 title: "CKEditor를 오픈소스 HWPX 엔진으로 교체하기 — Rust 엔진 포크, 네이티브 바인딩 수정, upstream PR 4건"
 slug: rhwp-native-expo-module-upstream

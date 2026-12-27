@@ -1,4 +1,4 @@
-# Kim Bong-seop Blog
+# Kim Bongsub Blog
 
 김봉섭의 개인 기술 블로그입니다.
 
@@ -25,7 +25,7 @@ pnpm run dev
 
 ```markdown
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: YYYY-MM-DDTHH:MM:SSZ
 title: 제목
 slug: url-slug-kebab-case

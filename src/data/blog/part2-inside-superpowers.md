@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-02-28T01:00:00Z
 title: "Part 2. Inside Superpowers"
 slug: inside-superpowers

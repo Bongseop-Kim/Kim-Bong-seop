@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-11-09T12:00:00Z
 title: "토큰을 화면 JS에서 떼어 내기 — Next.js proxy 헤더 주입과 함정 세 가지(CSRF, 10MB 본문 잘림, 세션 응답 누출)"
 slug: nextjs-token-cookie-httponly-proxy

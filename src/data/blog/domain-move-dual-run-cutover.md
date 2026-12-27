@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-11-20T09:00:00Z
 title: "운영 중인 쇼핑몰 도메인을 .shop에서 .com으로 옮기기: 두 도메인 동시 운영과 전환 순서"
 slug: domain-move-dual-run-cutover

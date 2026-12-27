@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-02-28T03:00:00Z
 title: "Part 4. Inside oh-my-claudecode"
 slug: inside-oh-my-claudecode

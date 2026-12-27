@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-11-09T13:00:00Z
 title: "Supabase에서 GCP로 — RLS·DB 함수·Auth·Storage를 FastAPI, Cloud SQL, Cloud Run으로 다시 짠 기록"
 slug: supabase-to-gcp-migration

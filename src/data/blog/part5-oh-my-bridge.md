@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-02-28T04:00:00Z
 title: "Part 5. Oh My Bridge — 플러그인 구성과 작동 방식"
 slug: oh-my-bridge

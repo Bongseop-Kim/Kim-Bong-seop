@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-12-16T05:00:00Z
 title: "클라이언트가 만든 HWPX를 서버가 믿지 않고 검증하기 — XML 전수 대조, ARGB 픽셀 해시, 서명 정규화"
 slug: hwpx-server-integrity-verification

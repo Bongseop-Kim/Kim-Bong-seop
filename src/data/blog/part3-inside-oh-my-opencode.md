@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-02-28T02:00:00Z
 title: "Part 3. Inside oh-my-opencode"
 slug: inside-oh-my-opencode

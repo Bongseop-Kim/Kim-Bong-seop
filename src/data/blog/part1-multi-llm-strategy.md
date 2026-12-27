@@ -1,5 +1,5 @@
 ---
-author: Kim Bong-seop
+author: Kim Bongsub
 pubDatetime: 2026-02-28T00:00:00Z
 title: "Part 1. Oh My Bridge: Claude Code 멀티 LLM 오케스트레이션 전략"
 slug: claude-code-multi-llm-orchestration
