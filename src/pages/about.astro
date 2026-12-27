@@ -4,6 +4,9 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import TieHero from "@/components/TieHero.astro";
 import Footer from "@/components/Footer.astro";
+import TechList from "@/components/TechList.astro";
+import IconGitHub from "@/assets/icons/IconGitHub.svg";
+import IconMail from "@/assets/icons/IconMail.svg";
 import { SITE } from "@/config";
 import { getPath } from "@/utils/getPath";
 
@@ -120,15 +123,11 @@ const oss = [
 ] as const;
 
 const skills = [
-  ["모바일", "React Native, Expo, EAS, TypeScript, TanStack Query"],
-  ["웹", "React, Next.js, WebView"],
-  ["네이티브", "Swift, Kotlin, Expo Modules, Rust(C ABI와 JNI 연동)"],
-  ["서버와 인프라", "FastAPI, PostgreSQL, GCP, Cloudflare, OpenTofu"],
-  [
-    "학력과 자격",
-    "한국기술교육대학교 졸업(2024), 엘리스 SW 엔지니어 트랙 수료(2023), 정보처리기사(2023), 정보보안기사 필기 합격(2026, 실기 준비 중)",
-  ],
-];
+  ["모바일", ["React Native", "Expo", "TypeScript", "TanStack Query"]],
+  ["웹", ["React", "Next.js"]],
+  ["네이티브", ["Swift", "Kotlin", "Rust (C ABI · JNI)"]],
+  ["서버와 인프라", ["FastAPI", "PostgreSQL", "GCP", "Cloudflare", "OpenTofu"]],
+] as const;
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -162,10 +161,15 @@ const link = "underline decoration-1 underline-offset-4 hover:text-accent";
         ESSE SION을 만들어 결제부터 인프라까지 직접 운영합니다.
       </p>
       <p class="mt-6 flex gap-5 font-medium">
-        <a class="underline underline-offset-4" href={SITE.profile}>GitHub</a>
         <a
-          class="underline underline-offset-4"
-          href="mailto:bong989971@gmail.com">이메일</a
+          class="inline-flex items-center gap-1.5 underline underline-offset-4"
+          href={SITE.profile}
+          ><IconGitHub class="size-5" aria-hidden="true" />GitHub</a
+        >
+        <a
+          class="inline-flex items-center gap-1.5 underline underline-offset-4"
+          href="mailto:bong989971@gmail.com"
+          ><IconMail class="size-5" aria-hidden="true" />이메일</a
         >
       </p>
     </TieHero>
@@ -212,10 +216,19 @@ const link = "underline decoration-1 underline-offset-4 hover:text-accent";
             </dd>
           </div>
         </dl>
-        <p class="mt-8 text-sm opacity-75">
-          React · TypeScript · FastAPI · PostgreSQL · GCP · Cloudflare ·
-          OpenTofu
-        </p>
+        <div class="mt-10">
+          <TechList
+            names={[
+              "React",
+              "TypeScript",
+              "FastAPI",
+              "PostgreSQL",
+              "GCP",
+              "Cloudflare",
+              "OpenTofu",
+            ]}
+          />
+        </div>
       </section>
 
       <section class="mt-20">
@@ -324,14 +337,19 @@ const link = "underline decoration-1 underline-offset-4 hover:text-accent";
         </h2>
         {
           skills.map(([k, v]) => (
-            <div class="row">
-              <>
-                <h3 class="font-bold">{k}</h3>
-                <p class="leading-relaxed">{v}</p>
-              </>
+            <div class="row md:items-center">
+              <h3 class="font-bold">{k}</h3>
+              <TechList names={v} />
             </div>
           ))
         }
+        <div class="row">
+          <h3 class="font-bold">학력과 자격</h3>
+          <p class="leading-relaxed">
+            한국기술교육대학교 졸업(2024), 엘리스 SW 엔지니어 트랙 수료(2023),
+            정보처리기사(2023), 정보보안기사 필기 합격(2026, 실기 준비 중)
+          </p>
+        </div>
       </section>
     </div>
   </main>

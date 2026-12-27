@@ -1,0 +1,37 @@
+---
+// 로고는 각 프로젝트의 공식 도안(devicon, OpenTofu, TanStack)을 흰 타일에 담은 public/about/tech의 SVG다.
+const files = {
+  "React Native": "react",
+  React: "react",
+  Expo: "expo",
+  TypeScript: "typescript",
+  "TanStack Query": "tanstack",
+  "Next.js": "nextjs",
+  Swift: "swift",
+  Kotlin: "kotlin",
+  "Rust (C ABI · JNI)": "rust",
+  FastAPI: "fastapi",
+  PostgreSQL: "postgresql",
+  GCP: "gcp",
+  Cloudflare: "cloudflare",
+  OpenTofu: "opentofu",
+};
+type Props = { names: readonly (keyof typeof files)[] };
+---
+
+<ul class="flex flex-wrap gap-x-6 gap-y-4">
+  {
+    Astro.props.names.map(n => (
+      <li class="flex items-center gap-2.5 font-medium whitespace-nowrap">
+        <img
+          src={`/about/tech/${files[n]}.svg`}
+          alt=""
+          width="40"
+          height="40"
+          loading="lazy"
+        />
+        {n}
+      </li>
+    ))
+  }
+</ul>
