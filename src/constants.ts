@@ -2,12 +2,10 @@ import type { Props } from "astro";
 import IconMail from "@/assets/icons/IconMail.svg";
 import IconGitHub from "@/assets/icons/IconGitHub.svg";
 import IconBrandX from "@/assets/icons/IconBrandX.svg";
-import IconLinkedin from "@/assets/icons/IconLinkedin.svg";
 import IconWhatsapp from "@/assets/icons/IconWhatsapp.svg";
 import IconFacebook from "@/assets/icons/IconFacebook.svg";
 import IconTelegram from "@/assets/icons/IconTelegram.svg";
 import IconPinterest from "@/assets/icons/IconPinterest.svg";
-import { SITE } from "@/config";
 
 interface Social {
   name: string;
@@ -20,13 +18,13 @@ export const SOCIALS: Social[] = [
   {
     name: "GitHub",
     href: "https://github.com/Bongseop-Kim",
-    linkTitle: `${SITE.title} on GitHub`,
+    linkTitle: "GitHub 프로필",
     icon: IconGitHub,
   },
   {
     name: "Mail",
     href: "mailto:bong989971@gmail.com",
-    linkTitle: `Send an email to ${SITE.title}`,
+    linkTitle: "이메일 보내기",
     icon: IconMail,
   },
 ] as const;

@@ -16,17 +16,29 @@ const { title, description, ogImage, ...props } = data;
 
 const href = getPath(id, filePath);
 // 커버가 없으면 자동 생성 OG 이미지로 대체
-const cover = ogImage ?? (SITE.dynamicOgImage ? `${href}/index.png` : undefined);
+const cover =
+  ogImage ?? (SITE.dynamicOgImage ? `${href}/index.png` : undefined);
 ---
 
-<li class="my-6">
+<li class="group my-6">
   {
     cover && (
       <a href={href} tabindex="-1" aria-hidden="true">
         {typeof cover === "string" ? (
-          <img src={cover} alt="" loading="lazy" class="mb-3 aspect-video w-full rounded-md object-cover" />
+          <img
+            src={cover}
+            alt=""
+            loading="lazy"
+            class="mb-3 aspect-video w-full rounded-md object-cover"
+          />
         ) : (
-          <Image src={cover} alt="" widths={[400, 800]} sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw" class="mb-3 aspect-video w-full rounded-md object-cover" />
+          <Image
+            src={cover}
+            alt=""
+            widths={[400, 800]}
+            sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
+            class="mb-3 aspect-video w-full rounded-md object-cover"
+          />
         )}
       </a>
     )
@@ -34,7 +46,7 @@ const cover = ogImage ?? (SITE.dynamicOgImage ? `${href}/index.png` : undefined)
   <a
     {href}
     class:list={[
-      "inline-block text-lg font-medium text-accent",
+      "inline-block text-lg font-bold group-hover:text-accent",
       "decoration-dashed underline-offset-4 hover:underline",
       "focus-visible:no-underline focus-visible:underline-offset-0",
     ]}
@@ -45,6 +57,6 @@ const cover = ogImage ?? (SITE.dynamicOgImage ? `${href}/index.png` : undefined)
       {title}
     </Heading>
   </a>
-  <Datetime {...props} />
-  <p>{description}</p>
+  <Datetime class="my-2" {...props} />
+  <p class="line-clamp-3 leading-relaxed">{description}</p>
 </li>

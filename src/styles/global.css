@@ -71,7 +71,7 @@
 html[data-theme="light"] {
   --background: #fdfdfd;
   --foreground: #282728;
-  --accent: #1a8f65;
+  --accent: #1f47e0;
   --muted: #e6e6e6;
   --border: #ece9e9;
 }
@@ -79,9 +79,9 @@ html[data-theme="light"] {
 html[data-theme="dark"] {
   --background: #212737;
   --foreground: #eaedf3;
-  --accent: #5ecfa0;
+  --accent: #9db4ff;
   --muted: #343f60;
-  --border: #2d5246;
+  --border: #3a4768;
 }
 
 @theme inline {
@@ -140,4 +140,29 @@ html[data-theme="dark"] {
 /* Anything that has been anchored to should have extra scroll margin */
 :target {
   scroll-margin-block: 1rem;
+}
+
+.cta {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+  transition: transform 160ms ease-out;
+}
+.cta:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
 }

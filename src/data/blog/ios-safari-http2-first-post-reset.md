@@ -3,7 +3,7 @@ author: Kim Bong-seop
 pubDatetime: 2026-11-16T04:00:00Z
 title: "rvictl 패킷 캡처로 iPhone Safari의 POST 연결 유실 디버깅하기 — HTTP/2 프레임 크기 판독과 콘솔 재현"
 slug: ios-safari-http2-first-post-reset
-featured: false
+featured: true
 draft: false
 tags:
   - nextjs

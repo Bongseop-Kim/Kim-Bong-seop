@@ -1,6 +1,5 @@
 import satori from "satori";
 // import { html } from "satori-html";
-import { SITE } from "@/config";
 import loadGoogleFonts from "../loadGoogleFont";
 
 // const markup = html`<div
