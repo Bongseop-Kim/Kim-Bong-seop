@@ -152,7 +152,34 @@ Supabase의 `auth.users`와 `profiles`는 `users` 테이블 하나로 합쳤다.
 
 최종 구성은 이렇다.
 
-![Cloudflare의 store·admin과 API proxy가 edge secret을 붙여 Cloud Run의 api로 요청하고, api가 OIDC로 worker를, Cloud SQL과 GCS를 호출하며, Cloud Scheduler가 OIDC로 배치를 호출하고 run.app 직접 요청은 403이 되는 구성도](../../assets/images/blog/supabase-to-gcp-migration/diagram-gcp-architecture.png)
+<div class="diagram">
+<div class="board" role="img" aria-label="Cloudflare의 store·admin과 API proxy가 edge secret을 붙여 Cloud Run의 api로 요청하고, api가 OIDC로 worker를, Cloud SQL과 GCS를 호출하며, Cloud Scheduler가 OIDC로 배치를 호출하고 run.app 직접 요청은 403이 되는 구성도" style="--h: 1260">
+<div class="zone" style="--x: 80; --y: 100; --w: 680; --h: 700">Cloudflare</div>
+<div class="zone" style="--x: 820; --y: 100; --w: 1500; --h: 1060">GCP</div>
+<svg viewBox="0 0 2400 1260">
+  <path d="M420 390V510" />
+  <path d="M720 625H880" />
+  <path class="dash" d="M720 1000H800V740H880" />
+  <path d="M1190 930V800" />
+  <path d="M1500 560H1610V300H1720" />
+  <path d="M1500 640H1720" />
+  <path d="M1500 720H1610V1000H1720" />
+</svg>
+<div class="card" style="--x: 120; --y: 200; --w: 600; --h: 190"><small>store · admin</small><b>Workers Static Assets</b></div>
+<div class="card" style="--x: 120; --y: 510; --w: 600; --h: 230"><small>API proxy · Worker</small><b>edge secret 헤더를<br />덮어써서 전달</b></div>
+<div class="card dash" style="--x: 120; --y: 900; --w: 600; --h: 200"><small>Cloud Run 기본 주소로 직접 요청</small><b>*.run.app → 403</b></div>
+<div class="card key" style="--x: 880; --y: 480; --w: 620; --h: 320"><small>api · Cloud Run</small><b>FastAPI<br />인증 · 인가 · 주문 · 결제<br />edge secret 검사</b></div>
+<div class="card" style="--x: 880; --y: 930; --w: 620; --h: 170"><small>Cloud Scheduler</small><b>/batch/* 주기 작업</b></div>
+<div class="card" style="--x: 1720; --y: 200; --w: 560; --h: 200"><small>worker-generate · Cloud Run</small><b>IAM private<br />API만 호출 가능</b></div>
+<div class="card" style="--x: 1720; --y: 540; --w: 560; --h: 200"><small>Cloud SQL</small><b>PostgreSQL 17<br />Alembic 리비전</b></div>
+<div class="card" style="--x: 1720; --y: 900; --w: 560; --h: 200"><small>GCS</small><b>public assets<br />private uploads</b></div>
+<span class="note" style="--x: 440; --y: 430">API 요청</span>
+<span class="note" style="--x: 768; --y: 540">edge<br />secret</span>
+<span class="note" style="--x: 1210; --y: 846">OIDC</span>
+<span class="note" style="--x: 1626; --y: 410">OIDC</span>
+<span class="note" style="--x: 1626; --y: 840">서명 URL</span>
+</div>
+</div>
 
 Supabase가 한 프로젝트 안에서 알아서 해 주던 경계를 하나씩 직접 세워야 했다. 정리하면 아래와 같다.
 

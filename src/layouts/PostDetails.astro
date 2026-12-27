@@ -107,6 +107,33 @@ const nextPost =
       >
       <EditPost {hideEditPost} {post} class="max-sm:hidden" />
     </div>
+    {/* 본문 다이어그램(.diagram) 화살촉 */}
+    <svg width="0" height="0" class="diagram-defs absolute" aria-hidden="true">
+      <marker
+        id="diagram-arrow"
+        viewBox="0 0 16 16"
+        refX="16"
+        refY="8"
+        markerWidth="20"
+        markerHeight="20"
+        markerUnits="userSpaceOnUse"
+        orient="auto"
+      >
+        <path d="M0 0L16 8L0 16z"></path>
+      </marker>
+      <marker
+        id="diagram-arrow-dash"
+        viewBox="0 0 16 16"
+        refX="16"
+        refY="8"
+        markerWidth="20"
+        markerHeight="20"
+        markerUnits="userSpaceOnUse"
+        orient="auto"
+      >
+        <path d="M0 0L16 8L0 16z"></path>
+      </marker>
+    </svg>
     <article
       id="article"
       class="app-prose mt-8 w-full max-w-app prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"

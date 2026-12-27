@@ -1,0 +1,127 @@
+/* 본문 다이어그램 부품. 글(.md) 안에 HTML로 쓴다. 쓰는 법은 skills/blog-images/SKILL.md.
+   좌표는 폭 2400 보드 기준이고, --u가 본문 폭에 맞춰 줄인다. style에는 --x --y --w --h만 쓴다. */
+:is(.diagram, .diagram-defs) {
+  --d-ink: #1a1a1a;
+  --d-mute: #6b6b6b;
+  --d-line: #8a8a8a;
+  --d-bg: #f4f4f4;
+  --d-zone: #e9e9e9;
+  --d-card: #fff;
+  --d-on-ink: #fff;
+  --d-on-ink-mute: #b8b8b8;
+}
+.diagram {
+  container-type: inline-size;
+  margin-block: 2em;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--d-bg);
+  color: var(--d-ink);
+}
+html[data-theme="dark"] :is(.diagram, .diagram-defs) {
+  --d-ink: #eaedf3;
+  --d-mute: #aab3c7;
+  --d-line: #7d879d;
+  --d-bg: #1a1f2d;
+  --d-zone: #2a3247;
+  --d-card: #1a1f2d;
+  --d-on-ink: #1a1f2d;
+  --d-on-ink-mute: #555e72;
+}
+
+.diagram .board {
+  /* 좁은 화면에서는 720px 아래로 줄이지 않고 가로로 밀어 본다 */
+  --u: calc(max(100cqw, 720px) / 2400);
+  position: relative;
+  width: calc(2400 * var(--u));
+  height: calc(var(--h) * var(--u));
+  overflow: hidden;
+  font-size: calc(32 * var(--u));
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.diagram :is(.zone, .card, .note) {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+.diagram :is(.zone, .card) {
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+/* 구역: 클라우드·시스템 경계 */
+.diagram .zone {
+  padding: calc(30 * var(--u)) calc(40 * var(--u));
+  border-radius: calc(28 * var(--u));
+  background: var(--d-zone);
+  color: var(--d-mute);
+  font-weight: 500;
+}
+
+/* 카드: small = 회색 라벨, b = 굵은 본문 */
+.diagram .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  padding-inline: calc(36 * var(--u));
+  border: 1px solid var(--d-ink);
+  border-radius: calc(20 * var(--u));
+  background: var(--d-card);
+}
+.diagram .card small {
+  color: var(--d-mute);
+  font-size: 1em;
+}
+.diagram .card b {
+  font-size: calc(38 * var(--u));
+  font-weight: 700;
+  line-height: 1.32;
+}
+/* 핵심 대상, 그림당 하나 */
+.diagram .card.key {
+  background: var(--d-ink);
+  color: var(--d-on-ink);
+}
+.diagram .card.key small {
+  color: var(--d-on-ink-mute);
+}
+/* 차단·예외 */
+.diagram .card.dash {
+  border: 1px dashed var(--d-line);
+  background: none;
+}
+
+/* 화살표 옆 글 */
+.diagram .note {
+  color: var(--d-mute);
+  font-size: calc(30 * var(--u));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 연결선. 화살촉은 PostDetails.astro에 한 번만 정의한다 */
+.diagram svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.diagram path {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 3;
+  marker-end: url(#diagram-arrow);
+}
+.diagram path.dash {
+  stroke: var(--d-line);
+  stroke-dasharray: 14 12;
+  marker-end: url(#diagram-arrow-dash);
+}
+.diagram-defs path {
+  fill: var(--d-ink);
+}
+#diagram-arrow-dash path {
+  fill: var(--d-line);
+}
