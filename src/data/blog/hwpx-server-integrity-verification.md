@@ -1,7 +1,7 @@
 ---
 author: Kim Bongsub
 pubDatetime: 2026-12-16T05:00:00Z
-title: "클라이언트가 만든 HWPX를 서버가 믿지 않고 검증하기 — XML 전수 대조, ARGB 픽셀 해시, 서명 정규화"
+title: "브라우저가 만든 결재 문서를 서버가 검증하는 법 — 엔진 없이 HWPX를 원본과 대조하기"
 slug: hwpx-server-integrity-verification
 featured: false
 draft: false
@@ -11,113 +11,120 @@ tags:
   - spring
   - hwpx
 ogImage: ../../assets/images/blog/hwpx-server-integrity-verification/cover.png
-description: 서버에 HWPX 엔진을 띄우지 않고, 브라우저가 조립해 올린 결재 완료 문서의 위변조를 XML 전수 대조와 ARGB 픽셀 해시로 막은 과정을 정리했다.
+description: 브라우저가 조립해 올린 결재 완료 문서를 서버가 렌더링 엔진 없이 열어, 글자·구조·이미지 픽셀을 상신본과 결재 기록에 대조한 방법을 정리했다.
 ---
 
 ![로열 블루 배경에 '클라이언트 HWPX 서버 무결성 검증' 제목과 XML 전수 대조·ARGB 픽셀 해시 카드, 서명 정규화·1회 보관 라벨, 결재선 서명과 사진이 담긴 문서 위에 방패 체크 표시가 있는 표지 이미지](../../assets/images/blog/hwpx-server-integrity-verification/cover.png)
 
-업무용 SaaS의 문서 에디터를 오픈소스 HWPX 엔진인 [rhwp](https://github.com/edwardkim/rhwp)로 옮겼다. 모바일 앱에 Rust 엔진을 직접 붙인 과정은 [CKEditor를 오픈소스 HWPX 엔진으로 교체하기](/posts/rhwp-native-expo-module-upstream)에서 다뤘다. 이 글은 그 뒷단인 Spring 백엔드에서 브라우저가 만들어 올린 HWPX 파일을 어떻게 검증하고 보관했는지 정리한다.
+업무용 SaaS의 전자결재에서 승인이 끝난 문서 파일은 서버가 아니라 브라우저가 조립했다. 브라우저가 올린 파일을 권한만 보고 저장하면, 승인된 본문이나 서명이 바뀌거나 숨은 글자와 스크립트가 끼어 있어도 서버는 알 수 없다. 그래서 서버는 보관하기 전에 파일을 열어 **이미 가지고 있는 원본과 결재 기록에 대조했다.**
 
-전자결재 문서는 상신 시점에 본문을 HWPX 확정본으로 한 번 저장한다. 승인이 끝나면 상신본 위에 제목, 결재선, 자필 서명, 결재 의견, 첨부 목록을 머리말로 얹은 "완료 문서" HWPX가 필요하다. 완료 문서 조립은 브라우저의 rhwp가 맡았고, 서버에는 HWPX 렌더링·편집 엔진을 띄우지 않았다.
+파일 형식은 HWPX다. 한컴오피스 한글의 개방형 문서 형식으로, [ZIP 안에 XML과 이미지를 담은 구조](https://tech.hancom.com/hwpxformat/)다. 결재를 올릴 때(상신) 저장한 본문 확정본을 상신본이라고 부른다. 승인 뒤 상신본 위에 제목, 결재선(결재할 사람과 순서), 자필 서명, 결재 의견, 첨부 목록을 머리말로 얹은 파일이 완료 문서다.
 
-여기서 신뢰 경계가 생긴다. 브라우저가 올려 준 완료 HWPX를 권한만 보고 그대로 보관하면, 사용자가 승인된 본문이나 결재선을 바꾸거나 숨은 글자·스크립트·다른 사진을 끼워 넣어도 서버가 알 수 없다. 서버는 HWPX를 그리거나 실행하지 않고, Java 표준 ZIP·XML 파서와 `ImageIO`만으로 내부를 읽어 상신본과 결재 기록을 기준으로 대조했다.
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>서버</small><b>결재 기록과 확인값 전달</b></div></li>
+<li><div class="card"><small>브라우저</small><b>완료 문서 조립</b></div></li>
+<li><div class="card key"><small>서버</small><b>상신본·결재 기록과 대조</b></div><div class="card dash"><small>하나라도 다르면</small><b>저장 거부</b></div></li>
+<li><div class="card"><small>서버</small><b>완료 문서 1회 보관</b></div></li>
+</ol>
+<figcaption>조립은 브라우저가 하고, 서버는 상신본과 결재 기록에 맞는 완료 문서만 한 번 보관했다.</figcaption>
+</figure>
 
-## 문서 성격에 따라 나눈 서버 처리 방식
+조립에는 오픈소스 HWPX 엔진인 [rhwp](https://github.com/edwardkim/rhwp)를 썼다. 같은 엔진을 앱에 붙인 과정은 [모바일 문서 에디터를 CKEditor에서 Rust HWPX 엔진으로 옮긴 글](/posts/rhwp-native-expo-module-upstream)에서 다뤘다.
 
-서비스 안에는 성격이 다른 세 종류의 문서가 있었고, 서버가 HWPX를 다루는 방식도 셋으로 나눴다.
+서버에는 엔진을 올리지 않았다. 올리면 네이티브 바이너리를 배포하고 격리하는 부담이 따라오는데, 검증에는 화면을 조판하지 않고 내용이 같은지만 확인하면 충분했다. Spring 백엔드에서 Java 표준 ZIP·XML 파서와 이미지 API인 `ImageIO`만으로 검증기를 만들었다.
 
-| 문서 종류 | 서버 보관 방식 | 검증·처리 기준 |
-| --- | --- | --- |
-| 자유형 본문(게시판·공지 등) | 호환 HTML과 HWPX 두 벌 보관 | 본문 사진은 HWPX `BinData/`에 같은 SHA-256이 있을 때만 URL 발급, HTML만 수정되면 기존 HWPX 폐기 |
-| 정형 양식(고정 표 입력) | HWPX 파일은 보관하지 않음 | `Contents/section0.xml` 표의 고정 칸 변조를 검사한 뒤 편집 가능 칸 값만 추출해 기존 DB 컬럼에 반영 |
-| 결재 완료 문서 | 상신본과 별개로 완료 HWPX 1회 보관 | 서버 기록·상신본과 텍스트·구조·스타일·이미지 픽셀을 전수 대조 |
+## 대조할 기준부터 고정: 재료를 묶은 확인값
 
-이 중 가장 까다로운 쪽은 마지막 결재 완료 문서였다. 상신본과 결재 기록이라는 원본이 서버에 따로 있는 상태에서, 브라우저가 합쳐 보낸 바이너리 파일이 원본의 글자와 그림을 그대로 담고 있는지 확인해야 했다.
+브라우저는 완료 문서를 만들기 전에 서버에서 재료를 받아 갔다. 서버는 승인 상태와 열람 권한을 확인한 뒤 결재 기록으로 머리말 내용을 만들고, 재료 전체를 묶은 SHA-256 해시를 확인값으로 함께 보냈다. 결재 정보, 상신본 파일과 본문의 해시, 머리말의 모든 필드, 결재선 서명의 해시가 여기에 들어갔다.
 
-## 확인값과 행 잠금으로 저장 시점을 고정했다
+저장 요청이 오면 서버는 현재 결재 기록으로 확인값을 다시 계산해 요청에 담긴 값과 비교했다. 문서를 만드는 사이 결재 정보가 바뀌었다면 두 값이 달라지고, 이때는 409 응답으로 거절했다.
 
-완료 문서를 만들기 전에 클라이언트는 먼저 서버에서 완료 문서 컨텍스트를 받아 간다. 서버는 승인 상태와 열람 권한을 확인한 뒤 결재 기록으로 머리말 JSON을 만들고, 그 재료 전체를 묶은 SHA-256 `contextFingerprint`를 함께 돌려준다.
+여러 값을 그냥 이어 붙여 해시하면 경계가 겹칠 수 있다. `"ab"`와 `"c"`를 이은 결과는 `"a"`와 `"bc"`를 이은 결과와 같다. 그래서 값마다 길이를 앞에 붙인 뒤 이었다.
 
-`contextFingerprint`에는 버전 식별자, 결재 번호·사업장·문서 유형·상태, 상신본 파일 번호와 SHA-256, 본문 HTML의 SHA-256, 머리말의 모든 필드, 결재선 서명의 픽셀 해시 목록이 들어간다. 단순 문자열 연결은 경계가 겹칠 수 있어 길이 접두(`길이:값;`, 빈 값은 `-1:;`)로 이어 붙여 해시했다.
+확인값으로 알 수 있는 것은 재료가 그대로인지까지다. 브라우저가 그 재료로 문서를 제대로 조립했는지는 파일을 열어 봐야 한다.
 
-저장 요청이 들어오면 서버는 현재 결재 기록으로 `contextFingerprint`를 다시 계산해 요청 값과 상수 시간(`MessageDigest.isEqual`)으로 비교한다. 문서를 만드는 사이 결재 정보가 바뀌었다면 409 응답으로 거절한다.
+## 내용을 대조하기 전에: 크기 상한과 XML 파서 설정
 
-내용 검증을 통과한 뒤에는 동시 저장을 막아야 했다. 두 요청이 같은 결재의 완료 문서를 동시에 저장하려 들면 파일 행이 둘 이상 생길 수 있다. 저장 직전에 `SELECT ... FOR UPDATE`로 결재 행을 잠그고, 승인 상태와 기존 완료 문서 유무를 다시 확인했다. 이미 보관된 파일이 있으면 새로 쓰지 않고 기존 메타데이터를 돌려준다.
+사용자가 올린 ZIP과 XML은 푸는 과정부터 공격에 쓰일 수 있어 먼저 걸렀다.
 
-```java
-// 단순화한 예
-verify(prepared, submitted);
+- 파일 크기, 압축을 푼 총량, 항목 수에 상한을 뒀다. Base64 문자열은 디코딩하기 전에 길이부터 확인했다.
+- 항목 이름이 중복되거나 경로를 벗어나는 ZIP은 거부하고, HWPX에 있어야 할 파일이 모두 있는지 확인했다.
+- XML 파서에서 DOCTYPE 선언과 외부 엔티티를 끄고, 요소의 깊이와 개수에도 상한을 뒀다. 설정 항목은 [OWASP의 XXE 방지 문서](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html)에 언어별로 정리되어 있다.
 
-String status = snapshotMapper.lockApproval(detail.getSeq(), detail.getCompanySeq());
-if (!"A".equals(status)) {
-    throw error(NOT_APPROVED, "승인 완료된 결재만 완료 문서를 저장할 수 있습니다.");
-}
-FileVO existing = snapshotMapper.findFinal(detail.getSeq());
-if (existing != null) {
-    return new FinalizeResult(FinalMetadata.of(existing), false);
-}
-return new FinalizeResult(FinalMetadata.of(store(detail, bytes)), true);
-```
+## 완료 문서의 무엇을 무엇과 대조했나
 
-스토리지에 파일을 쓴 직후에는 `TransactionSynchronization.afterCompletion`을 등록해, DB 트랜잭션이 커밋되지 않으면 기록한 파일을 삭제하게 했다. 저장할 때는 내용의 SHA-256을 함께 남겼다. 조회할 때는 DB 행의 경로와 버킷을 그대로 믿지 않고 서버가 계산한 저장 경로와 대조하며, 읽어 들인 바이트의 SHA-256도 저장할 때의 해시와 다시 맞춘다.
+상신본과 완료 문서를 같은 방법으로 읽어 아래처럼 대조하고, 하나라도 어긋나면 422 응답으로 거부했다.
 
-완료 문서는 내려받아 외부로 나가는 파일이므로, 문서에 들어가는 사람 이름은 조회자의 개인정보 열람 권한과 무관하게 항상 마스킹했다.
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>막을 변조와 읽은 값</span><span>대조한 기준</span></li>
+<li><div class="card"><small>본문·머리말 글자 바꾸기</small><b>모든 구역(section)의 글자</b></div><div class="card"><b>머리말 + 상신본 본문</b></div></li>
+<li><div class="card"><small>태그·스크립트·링크 끼워 넣기</small><b>XML 요소의 종류</b></div><div class="card"><b>상신본과 머리말로 만든 허용 목록</b></div></li>
+<li><div class="card"><small>안 보이는 글자로 문구 숨기기</small><b>글자색 같은 표시 속성</b></div><div class="card"><b>상신본과 머리말로 만든 허용 범위</b></div></li>
+<li><div class="card key"><small>사진·서명 바꾸기</small><b>본문 그림의 순서와 픽셀</b></div><div class="card"><b>결재선 서명 + 상신본 사진</b></div></li>
+</ul>
+<figcaption>완료 문서에서 읽은 값을 서버에 있는 상신본과 결재 기록으로 만든 기준과 대조했다.</figcaption>
+</figure>
 
-## 렌더링 엔진 없이 HWPX 내부를 어떻게 대조했나
+글자의 기준은 머리말과 상신본 본문을 이은 값이다. 제목이 머리말로 옮겨 간 문서는 상신본에서 제목을 뺀 본문을 이었다. 요소는 종류뿐 아니라 개체 수와 필드 값도 비교했다.
 
-HWPX는 표준 ZIP 패키지 안에 `Contents/header.xml`, `Contents/section0.xml`, `Contents/content.hpf`, `BinData/`를 담은 구조다. 서버에 렌더링 엔진을 올리면 네이티브 바이너리 배포와 격리 부담이 따라오고, 검증에는 화면 조판 없이 문서 내용의 동일성만 확인하면 충분했다. 그래서 표준 라이브러리로 ZIP과 XML을 직접 읽는 검증기를 작성했다.
+### JavaScript와 Java의 공백 판정 맞추기
 
-### ZIP과 XML 파서에서 먼저 막은 것
+글자는 공백을 빼고 비교했다. 그래서 브라우저와 서버가 같은 문자를 공백으로 봐야 하는데, 두 언어의 기본 판정은 다르다. [JavaScript 정규식의 `\s`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions/Character_classes)는 비분리 공백(`U+00A0`), 전각 공백(`U+3000`), BOM(`U+FEFF`)을 모두 공백으로 본다.
 
-내용 대조보다 앞서 악성 압축 파일과 XML 파서 공격을 차단했다. Base64 디코딩 전에 문자열 길이로 먼저 거르고, 파일 크기와 압축 해제량에 상한을 뒀다(HWPX 본체 20MB, ZIP 해제 총량 80MB, 항목 512개, XML 항목 4MB). 중복 항목 이름이나 `..`, 앞선 `/`, `\`, `:`가 든 경로는 허용하지 않는다. `mimetype`이 `application/hwp+zip`인지, `Contents/section0.xml`·`Contents/header.xml`·`Contents/content.hpf`가 모두 있는지도 확인한다.
+Java의 [`Character.isWhitespace`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html#isWhitespace(int))는 셋 중 전각 공백만 공백으로 보고, [Java 정규식의 `\s`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html)는 기본 설정에서 셋 다 공백으로 보지 않는다. 그래서 JavaScript `\s`와 같은 문자 집합을 서버에 직접 구현했고, 공백을 뺀 글자가 정확히 일치할 때만 통과시켰다.
 
-XML 파싱에는 `DocumentBuilderFactory`에서 DOCTYPE 선언(`disallow-doctype-decl`), 외부 일반·파라미터 엔티티, XInclude, 엔티티 참조 확장을 끄고 외부 DTD·스키마 접근을 빈 문자열로 막았다. 요소 깊이는 128, 총 방문 요소 수는 2,000,000으로 상한을 뒀다.
+## 다시 인코딩된 사진은 픽셀 해시로
 
-### 본문·개체·글자색까지 전수 대조
+사진과 서명은 파일 해시로 비교할 수 없었다. 브라우저가 완료 문서를 조립할 때 그림을 PNG로 다시 인코딩하기 때문이다. 같은 그림이라도 압축 결과나 PNG 내부 구성이 달라져 파일 바이트가 원본과 다르다.
 
-상신본과 제출된 완료 문서에 똑같은 읽기를 적용해, 아래 조건이 하나라도 어긋나면 422 응답으로 거부했다.
+<figure class="diagram">
+<div class="cols">
+<section><strong>파일 해시로 비교하면</strong>
+<ol>
+<li><div class="card"><small>원본 그림</small><b>파일 바이트의 해시</b></div></li>
+<li><div class="card"><small>PNG로 다시 인코딩한 그림</small><b>파일 바이트의 해시</b></div></li>
+<li><div class="card bad"><small>결과</small><b>같은 그림인데 불일치</b></div></li>
+</ol>
+</section>
+<section><strong>픽셀 해시로 비교하면</strong>
+<ol>
+<li><div class="card"><small>원본 그림</small><b>풀어낸 픽셀의 해시</b></div></li>
+<li><div class="card"><small>PNG로 다시 인코딩한 그림</small><b>풀어낸 픽셀의 해시</b></div></li>
+<li><div class="card key"><small>결과</small><b>픽셀이 같으면 일치</b></div></li>
+</ol>
+</section>
+</div>
+<figcaption>다시 인코딩하면 파일 해시는 달라지므로, 그림을 풀어낸 픽셀의 해시로 비교했다.</figcaption>
+</figure>
 
-| 막으려는 변조 | 서버 대조 규칙 |
-| --- | --- |
-| 본문·머리말 글자 바꾸기 | 모든 구역의 `hp:t` 글자에서 공백을 뺀 값이 `머리말 + 상신본 본문`(제목이 머리말로 이동한 경우 `머리말 + 제목 제외 본문`)과 정확히 일치해야 한다 |
-| 숨은 태그·스크립트·링크 삽입 | 구역에 등장한 `(네임스페이스\|요소명)` 집합을 상신본과 머리말 기준으로 만든 허용 목록과 대조하고, 목록 밖이면 거부. 개체 수와 필드 값도 비교 |
-| 흰 글씨·초소형 글자로 문구 숨기기 | `Contents/header.xml`의 모든 `charPr`에서 `textColor`와 `height`를 상신본과 머리말 기준으로 만든 허용 범위와 대조하고, 벗어나면 거부 |
-
-텍스트 비교에서는 공백 규칙을 브라우저와 똑같이 맞춰야 했다. Java 기본 공백 판정만 쓰면 비분리 공백(`\u00A0`), 전각 공백(`\u3000`), BOM(`\uFEFF`) 처리가 브라우저의 정규식 `\s`와 달라질 수 있다. JavaScript `\s`와 같은 코드 포인트 집합을 서버에 그대로 구현해 공백을 뺀 뒤 정확 일치만 허용했다.
-
-## PNG로 다시 담긴 사진은 픽셀 해시로
-
-이미지는 파일 바이트 해시로 비교할 수 없었다. 브라우저가 완료 문서를 조립할 때 상신본의 사진과 결재 서명을 PNG로 다시 인코딩해 넣기 때문이다. 같은 그림이라도 압축 결과나 청크 구성이 달라지므로 파일 바이트와 SHA-256 해시는 원본과 다르다.
-
-그래서 `BinData/` 항목은 파일 바이트 대신 풀어낸 픽셀의 해시로 대조했다.
+[PNG는 무손실 형식](https://www.w3.org/TR/png-3/)이라 압축 방식이 달라도 담긴 픽셀은 그대로 복원된다. 서버는 그림을 풀어 가로·세로 크기와 픽셀 값을 차례로 해시했다.
 
 ```java
 // 단순화한 예
 static String pixelHash(byte[] data) throws Exception {
     try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
         Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-        if (!readers.hasNext()) return null;
+        if (!readers.hasNext()) return null;   // 파일 바이트의 해시로 비교한다
         ImageReader reader = readers.next();
         try {
             reader.setInput(input, true, true);
             int width = reader.getWidth(0);
             int height = reader.getHeight(0);
-            if (width < 1 || height < 1 || width > 8192 || height > 8192
-                    || (long) width * height > 20_000_000L) {
-                throw new Unreadable("image size");
+            if (width > MAX_SIDE || height > MAX_SIDE || (long) width * height > MAX_PIXELS) {
+                throw new IOException("image size");
             }
+
             BufferedImage image = reader.read(0);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             digest.update(ByteBuffer.allocate(8).putInt(width).putInt(height).array());
-            int[] row = new int[width];
-            ByteBuffer bytes = ByteBuffer.allocate(width * 4);
             for (int y = 0; y < height; y++) {
-                image.getRGB(0, y, width, 1, row, 0, width);
-                bytes.clear();
-                for (int pixel : row) {
-                    bytes.putInt((pixel >>> 24) == 0 ? 0 : pixel);
+                ByteBuffer row = ByteBuffer.allocate(width * 4);
+                for (int argb : image.getRGB(0, y, width, 1, null, 0, width)) {
+                    row.putInt((argb >>> 24) == 0 ? 0 : argb);
                 }
-                digest.update(bytes.array(), 0, bytes.position());
+                digest.update(row.array());
             }
             return HexFormat.of().formatHex(digest.digest());
         } finally {
@@ -127,18 +134,42 @@ static String pixelHash(byte[] data) throws Exception {
 }
 ```
 
-픽셀 배열을 메모리에 올리기 전에 `ImageReader`로 헤더의 가로·세로만 먼저 읽어 변 길이 8,192px 초과나 20,000,000픽셀 초과(압축 폭탄)를 차단했다. 알파 채널이 `0`인 완전 투명 픽셀은 보이지 않는 RGB 값이 인코더마다 달라질 수 있어 모두 `0`으로 정규화했다.
+작은 파일이 거대한 그림으로 풀릴 수 있어 `read`로 픽셀을 메모리에 올리기 전에 가로·세로부터 확인했다. [`getRGB`](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/java/awt/image/BufferedImage.html)는 그림의 색 모델이 달라도 투명도(알파)를 포함한 ARGB 정수로 바꿔 돌려준다. 완전히 투명한 픽셀은 보이지 않는 RGB 값이 인코더마다 달라질 수 있어 0으로 통일했다.
 
-이미지 대조는 두 겹으로 걸었다. 먼저 본문에 배치된 그림 목록이 `결재선 서명(머리말 칸 순서) + 상신본 사진(원래 순서)`과 순서·픽셀 해시(`px:`) 모두 일치해야 한다. 이어 `BinData/`에 담긴 전체 바이너리의 정렬 해시 목록까지 대조해, 본문에 참조되지 않은 숨은 바이너리를 패키지에 끼워 넣는 경우를 막았다. 이미지로 풀 수 없는 내장 바이너리만 `raw:` 바이트 해시로 비교한다.
+그림은 두 번 대조했다. 놓인 순서와 픽셀을 먼저 보고, 이어서 이미지가 담기는 `BinData/` 폴더 전체를 대조해 본문에 나타나지 않는 파일이 섞이는 것을 막았다. 이미지로 풀 수 없는 항목은 파일 바이트의 해시로 비교했다.
 
-## 서명은 받을 때 정규화
+## 대조 기준이 되는 서명은 받을 때 정규화
 
-결재 완료 문서의 머리말에는 결재선 자필 서명이 들어간다. 서명 그림 자체가 오염되어 있으면 완료 문서 검증의 기준점이 흔들리므로, 서명을 처음 받는 시점에 정규화를 거쳤다.
+서명은 완료 문서의 머리말에 들어가므로 대조할 때 기준이 된다. 기준 그림이 오염되어 있으면 대조 결과도 믿을 수 없어, 서명을 처음 받을 때 정규화했다.
 
-먼저 Base64 문자열 길이(원본 512KB 상한)로 거르고, `http:`나 `javascript:` 같은 외부 스킴과 SVG·GIF·WebP를 차단해 PNG와 JPEG만 받는다. 매직 바이트(PNG 8바이트, JPEG 3바이트)를 직접 읽어 선언된 MIME과 다르면 거부하고, 디코딩 전에 헤더 크기(최소 16×8, 최대 1,600×800)를 확인했다.
+PNG와 JPEG만 받고, 외부 주소나 스크립트를 가리키는 값은 차단했다. 형식마다 정해진 파일의 첫 바이트(매직 바이트)를 읽어 선언된 형식과 다르면 거부했다. 데이터 길이와 그림 크기는 디코딩하기 전에, 빈 서명인지는 디코딩한 뒤에 확인했다.
 
-디코딩한 이미지의 모든 픽셀이 첫 픽셀과 같으면 빈 서명으로 간주한다. 통과한 그림은 새 `BufferedImage`(PNG는 `TYPE_INT_ARGB`, JPEG는 `TYPE_INT_RGB`)에 다시 그린 뒤 PNG로 재인코딩해 EXIF와 텍스트 청크를 모두 제거했다. 저장은 결재선 행을 `FOR UPDATE`로 잠그고 1회만 허용하며, 일반 첨부파일 경로에서는 보이지 않게 해 결재 상세 권한 없이는 읽을 수 없게 격리했다.
+통과한 그림은 새 `BufferedImage`에 다시 그려 PNG로 인코딩했다. 받은 파일을 그대로 저장하지 않으므로 EXIF와 텍스트 청크가 남지 않는다. 저장은 한 번만 허용하고, 결재 상세 권한이 있어야 읽을 수 있게 했다.
 
-## 정리: 서버에 엔진을 올리지 않을 때의 검증 경계
+## 동시 저장은 행 잠금으로, 남은 파일은 트랜잭션 콜백으로
 
-브라우저의 오픈소스 문서 엔진을 쓰면 서버에 무거운 조판 프로세스를 두지 않아도 된다. 대신 클라이언트가 조립해 보낸 파일은 권한만 보고 신뢰할 수 없다. 문서를 생성하는 쪽과 검증하는 쪽을 분리하되, 서버는 원본과 결재 기록을 기준으로 텍스트·구조·픽셀의 동일성을 직접 확인했다. 이 경계만 세워 두면 서버에 엔진이 없어도 정해 둔 항목이 원본과 같은지 확인할 수 있다.
+대조를 통과한 요청 두 개가 같은 결재의 완료 문서를 동시에 저장하면 파일 행이 둘 이상 생길 수 있다. 저장 직전에 결재 행을 잠그고 승인 상태와 기존 완료 문서가 있는지를 다시 확인했다.
+
+```java
+// 단순화한 예
+verify(prepared, submitted);
+
+lockApproval(approvalId);      // SELECT ... FOR UPDATE
+requireApproved(approvalId);
+
+FileVO existing = findFinal(approvalId);
+if (existing != null) {
+    return FinalMetadata.of(existing);   // 새로 쓰지 않고 기존 정보를 돌려준다
+}
+return FinalMetadata.of(store(approvalId, bytes));
+```
+
+스토리지에 쓴 파일은 DB 트랜잭션에 묶이지 않아 롤백되어도 남는다. 그래서 파일을 쓴 직후 Spring의 [`TransactionSynchronization.afterCompletion`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/support/TransactionSynchronization.html)을 등록했다. 커밋이나 롤백이 끝난 뒤 결과 상태를 받아 호출되는 콜백이고, 커밋되지 않았으면 여기서 파일을 삭제했다.
+
+보관한 파일은 조회할 때 한 번 더 확인했다. 저장할 때 내용의 SHA-256을 남기고, 읽어 들인 바이트의 해시와 다시 맞췄다. DB에 적힌 저장 위치도 서버가 계산한 경로와 대조했다.
+
+## 정리: 엔진 없이 확인한 범위
+
+브라우저의 문서 엔진을 쓰면 서버에 무거운 조판 프로세스를 두지 않아도 된다. 대신 클라이언트가 조립해 보낸 파일은 권한만 보고 믿을 수 없다.
+
+문서를 만드는 쪽과 검증하는 쪽을 나누고, 서버는 상신본과 결재 기록을 기준으로 글자, 구조, 픽셀을 직접 대조했다. 순서는 기준 고정, 입력 제한, 내용 대조, 1회 보관이다. 정해 둔 항목이 원본과 같은지는 서버에 엔진이 없어도 확인할 수 있었다.

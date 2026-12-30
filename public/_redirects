@@ -3,3 +3,13 @@
 /posts/csap-public-saas-security-fixes/ /posts/ 302
 /posts/nextjs-token-cookie-httponly-proxy /posts/ 302
 /posts/nextjs-token-cookie-httponly-proxy/ /posts/ 302
+
+# 한 편으로 합친 옛 연재 글
+/posts/inside-superpowers /posts/claude-code-multi-llm-orchestration/ 301
+/posts/inside-superpowers/ /posts/claude-code-multi-llm-orchestration/ 301
+/posts/inside-oh-my-opencode /posts/claude-code-multi-llm-orchestration/ 301
+/posts/inside-oh-my-opencode/ /posts/claude-code-multi-llm-orchestration/ 301
+/posts/inside-oh-my-claudecode /posts/claude-code-multi-llm-orchestration/ 301
+/posts/inside-oh-my-claudecode/ /posts/claude-code-multi-llm-orchestration/ 301
+/posts/oh-my-bridge /posts/claude-code-multi-llm-orchestration/ 301
+/posts/oh-my-bridge/ /posts/claude-code-multi-llm-orchestration/ 301
