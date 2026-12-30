@@ -249,7 +249,8 @@ const nextPost =
       span.ariaHidden = "true";
       span.innerText = "#";
       link.appendChild(span);
-      heading.appendChild(link);
+      // 줄바꿈 금지 문자(U+2060)로 # 하나만 다음 줄에 떨어지지 않게 한다
+      heading.append("\u2060", link);
     }
   }
   addHeadingLinks();

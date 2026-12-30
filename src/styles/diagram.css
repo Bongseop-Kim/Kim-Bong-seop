@@ -2,13 +2,15 @@
    글자색은 닿는 배경마다 7:1, 선은 3:1 이상이다(skills/visual-hierarchy/check.mjs가 검사). */
 :is(.diagram, .diagram-defs) {
   --d-ink: #1a1a1a;
-  --d-mute: #4a4a4a;
-  --d-line: #6e6e6e;
-  --d-bg: #f4f4f4;
-  --d-zone: #e9e9e9;
+  --d-mute: #434a5c;
+  --d-line: #5d6785;
+  --d-bg: #eef2ff;
+  --d-zone: #dfe6fb;
   --d-card: #ffffff;
-  --d-on-ink: #ffffff;
-  --d-on-ink-mute: #b8b8b8;
+  --d-key: #1b3fcc;
+  --d-on-key: #ffffff;
+  --d-on-key-mute: #f0f3ff;
+  --d-bad: #9f1d0c;
 }
 html[data-theme="dark"] :is(.diagram, .diagram-defs) {
   --d-ink: #eaedf3;
@@ -17,8 +19,10 @@ html[data-theme="dark"] :is(.diagram, .diagram-defs) {
   --d-bg: #1a1f2d;
   --d-zone: #2a3247;
   --d-card: #1a1f2d;
-  --d-on-ink: #1a1f2d;
-  --d-on-ink-mute: #454d5f;
+  --d-key: #9db4ff;
+  --d-on-key: #141a2b;
+  --d-on-key-mute: #1c2440;
+  --d-bad: #ffb3a6;
 }
 
 .diagram {
@@ -73,11 +77,19 @@ html[data-theme="dark"] :is(.diagram, .diagram-defs) {
 }
 /* 핵심 대상. 그림당 하나 */
 .diagram .card.key {
-  background: var(--d-ink);
-  color: var(--d-on-ink);
+  border-color: var(--d-key);
+  background: var(--d-key);
+  color: var(--d-on-key);
 }
 .diagram .card.key small {
-  color: var(--d-on-ink-mute);
+  color: var(--d-on-key-mute);
+}
+/* 실패한 지점 */
+.diagram .card.bad {
+  border: 2px solid var(--d-bad);
+}
+.diagram .card.bad b {
+  color: var(--d-bad);
 }
 /* 예외·차단 */
 .diagram .card.dash {
@@ -183,7 +195,104 @@ html[data-theme="dark"] :is(.diagram, .diagram-defs) {
   gap: 8px;
 }
 
+/* 큰 숫자: 글의 요지를 첫 화면에서 보여 준다. 셋까지 */
+.diagram:has(.stats) {
+  padding: 0;
+  background: none;
+}
+.diagram .stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.diagram .stats > li {
+  padding: 2px 0 2px 16px;
+  border-left: 4px solid var(--d-key);
+}
+.diagram .stats b {
+  display: block;
+  color: var(--d-key);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.diagram .stats small {
+  display: block;
+  margin-top: 4px;
+  color: var(--d-mute);
+  font-size: 15px;
+}
+.diagram .stats > .bad {
+  border-color: var(--d-bad);
+}
+.diagram .stats > .bad b {
+  color: var(--d-bad);
+}
+
+/* 막대: 길이는 --w(0부터 100) */
+.diagram .bars {
+  display: grid;
+  gap: 8px;
+}
+.diagram .bars > li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) 5.5em;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.diagram .bars > li::before {
+  content: "";
+  grid-area: 1 / 2;
+  width: calc(var(--w) * 1%);
+  height: 24px;
+  border-radius: 4px;
+  background: var(--d-key);
+}
+.diagram .bars span {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+.diagram .bars b {
+  grid-area: 1 / 3;
+  color: var(--d-key);
+}
+.diagram .bars > .bad::before {
+  background: var(--d-bad);
+}
+.diagram .bars > .bad b {
+  color: var(--d-bad);
+}
+/* 막대 사이의 경계 */
+.diagram .bars > .cut {
+  display: flex;
+  color: var(--d-ink);
+  font-weight: 700;
+}
+.diagram .bars > .cut::before,
+.diagram .bars > .cut::after {
+  content: "";
+  flex: 1;
+  width: auto;
+  height: 0;
+  border-top: 2px dashed var(--d-line);
+  border-radius: 0;
+  background: none;
+}
+
 @container (max-width: 560px) {
+  .diagram .stats {
+    grid-auto-flow: row;
+    gap: 16px;
+  }
+  .diagram .bars > li {
+    grid-template-columns: 4.5em minmax(0, 1fr) 5em;
+    gap: 8px;
+    font-size: 14px;
+  }
   .diagram .card {
     padding-inline: 10px;
   }
