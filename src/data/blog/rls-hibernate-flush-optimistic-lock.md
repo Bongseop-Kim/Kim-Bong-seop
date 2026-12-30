@@ -1,6 +1,7 @@
 ---
 author: Kim Bongsub
 pubDatetime: 2026-12-29T01:00:00Z
+modDatetime: 2026-12-30T20:00:00Z
 title: "@Version이 없는데 왜 OptimisticLockException이 날까 — PostgreSQL RLS, Hibernate flush, HikariCP 커넥션 반납"
 slug: rls-hibernate-flush-optimistic-lock
 featured: false
@@ -9,8 +10,11 @@ tags:
   - postgresql
   - jpa
   - debugging
+ogImage: ../../assets/images/blog/rls-hibernate-flush-optimistic-lock/cover.png
 description: "커넥션 풀에 테넌트 값이 남지 않도록 넣은 RESET이 Hibernate의 커밋 시점 flush보다 먼저 실행돼, RLS가 UPDATE를 0건으로 만든 문제와 해결 방법."
 ---
+
+![RESET이 UPDATE보다 먼저 실행돼 수정된 행이 0건이 되는 순서를 그린 표지 이미지](../../assets/images/blog/rls-hibernate-flush-optimistic-lock/cover.png)
 
 여러 고객이 한 데이터베이스를 함께 쓰는 멀티테넌트 서비스에서 새 고객의 초기 데이터를 만드는 작업이 항상 실패했다. Spring Boot와 JPA로 만든 서버이고, 고객별 데이터는 PostgreSQL의 행 수준 보안(Row-Level Security, RLS)으로 나눈다.
 
@@ -22,7 +26,31 @@ jakarta.persistence.OptimisticLockException:
   [update category set name=?,parent_id=? where id=?]
 ```
 
-엔티티에는 `@Version`이 없고, 같은 행을 동시에 고친 트랜잭션도 없다. 원인은 며칠 전에 넣은 `RESET` 한 줄이었다. 커넥션 풀에 이전 고객의 설정값이 남지 않게 하려던 코드다.
+엔티티에는 `@Version`이 없고, 같은 행을 동시에 고친 트랜잭션도 없다. 원인은 며칠 전에 넣은 `RESET` 한 줄이었다. 커넥션 풀에 이전 고객의 설정값이 남지 않게 하려던 코드인데, **Hibernate가 미뤄 둔 마지막 UPDATE보다 먼저 실행됐다.**
+
+<figure class="diagram">
+<div class="cols">
+<section><strong>flush를 커밋에 맡긴 경우</strong>
+<ol>
+<li><div class="card"><small>애플리케이션</small><b>parentId 변경</b></div></li>
+<li><div class="card"><small>JDBC</small><b>RESET</b></div></li>
+<li><div class="card bad"><small>커밋 시점 flush</small><b>UPDATE 0건</b></div></li>
+<li><div class="card dash"><small>트랜잭션</small><b>롤백</b></div></li>
+</ol>
+</section>
+<section><strong>RESET 전에 flush한 경우</strong>
+<ol>
+<li><div class="card"><small>애플리케이션</small><b>parentId 변경</b></div></li>
+<li><div class="card key"><small>명시적 flush</small><b>UPDATE 1건</b></div></li>
+<li><div class="card"><small>JDBC</small><b>RESET</b></div></li>
+<li><div class="card"><small>트랜잭션</small><b>커밋</b></div></li>
+</ol>
+</section>
+</div>
+<figcaption>같은 UPDATE라도 RESET 뒤에 전송되면 RLS 조건에 맞는 행이 없어 0건이 된다.</figcaption>
+</figure>
+
+먼저 `RESET` 앞에서 flush하도록 순서를 바로잡았고, 그다음 테넌트 값을 트랜잭션 범위로 설정해 `RESET` 자체를 없앴다.
 
 이 한 줄이 왜 UPDATE를 0건으로 만드는지 알려면 RLS, PostgreSQL 설정값의 적용 범위, HikariCP의 커넥션 반납, Hibernate의 flush 시점을 함께 봐야 한다.
 
@@ -82,13 +110,27 @@ if (isCommitStateDirty && !isAutoCommit) {
 }
 ```
 
-두 동작이 만나면 지운 값이 되살아난다. 세션 범위로 테넌트 `A`를 넣고 커밋한 커넥션으로 실행한 결과다.
+두 동작이 만나면 지운 값이 되살아난다. 세션 범위로 테넌트 `A`를 넣고 커밋한 커넥션으로 두 경우를 실행했다.
 
-```text
-RESET 직후                       ''
-커밋하지 않고 반납한 뒤 다시 빌림    'A'
-커밋하고 반납한 뒤 다시 빌림        ''
-```
+<figure class="diagram">
+<div class="cols">
+<section><strong>커밋하지 않고 반납</strong>
+<ol>
+<li><div class="card"><small>RESET 직후</small><b>빈 문자열</b></div></li>
+<li><div class="card"><small>HikariCP가 반납 처리</small><b>롤백으로 RESET 취소</b></div></li>
+<li><div class="card bad"><small>다시 빌린 커넥션</small><b>테넌트 A가 남음</b></div></li>
+</ol>
+</section>
+<section><strong>커밋하고 반납</strong>
+<ol>
+<li><div class="card"><small>RESET 직후</small><b>빈 문자열</b></div></li>
+<li><div class="card key"><small>반납하기 전</small><b>커밋으로 RESET 확정</b></div></li>
+<li><div class="card"><small>다시 빌린 커넥션</small><b>빈 문자열</b></div></li>
+</ol>
+</section>
+</div>
+<figcaption>RESET한 뒤 커밋하지 않고 반납하면 롤백되면서 이전 테넌트 값이 되살아난다.</figcaption>
+</figure>
 
 스레드 풀 쪽은 `rollback()`, `RESET`, `commit()` 순서로 바꿨다. 먼저 롤백하는 이유는 커밋하지 않은 다른 작업이 `RESET`과 함께 커밋되는 것을 막기 위해서다.
 
@@ -136,33 +178,21 @@ update category set name=?,parent_id=? where id=?      -- 세 번째 항목, 0�
 
 앞의 UPDATE는 테넌트 값이 있을 때 실행돼 성공했고, 마지막 UPDATE만 `RESET` 뒤에 실행됐다.
 
-<figure class="diagram">
-<div class="cols">
-<section><strong>flush를 커밋에 맡긴 경우</strong>
-<ol>
-<li><div class="card"><small>애플리케이션</small><b>parentId 변경</b></div></li>
-<li><div class="card"><small>JDBC</small><b>RESET</b></div></li>
-<li><div class="card key"><small>커밋 시점 flush</small><b>UPDATE 0건</b></div></li>
-<li><div class="card dash"><small>트랜잭션</small><b>롤백</b></div></li>
-</ol>
-</section>
-<section><strong>RESET 전에 flush한 경우</strong>
-<ol>
-<li><div class="card"><small>애플리케이션</small><b>parentId 변경</b></div></li>
-<li><div class="card"><small>명시적 flush</small><b>UPDATE 1건</b></div></li>
-<li><div class="card"><small>JDBC</small><b>RESET</b></div></li>
-<li><div class="card"><small>트랜잭션</small><b>커밋</b></div></li>
-</ol>
-</section>
-</div>
-<figcaption>같은 UPDATE라도 RESET 뒤에 전송되면 RLS 조건에 맞는 행이 없어 0건이 된다.</figcaption>
-</figure>
-
 ## 0건이 낙관적 락 예외로 바뀌는 과정
 
 Hibernate는 기본 키로 엔티티 하나를 UPDATE하면 1건이 수정될 것으로 기대한다. 결과가 다르면 `StaleStateException` 계열의 예외를 던진다.
 
 [`StaleStateException` 문서](https://docs.hibernate.org/orm/7.2/javadocs/org/hibernate/StaleStateException.html)에는 두 가지 발생 조건이 있다. 하나는 버전 번호나 타임스탬프 검사에 실패한 경우이고, 다른 하나는 존재하지 않는 행을 수정하거나 삭제하려는 경우다. 두 번째 조건에는 `@Version`이 필요 없다. JPA API에서는 이 예외가 `OptimisticLockException`으로 바뀌어 전달된다.
+
+<figure class="diagram">
+<ol class="flow">
+<li><div class="card"><small>PostgreSQL</small><b>RLS가 행을 제외, 오류 없이 0건</b></div></li>
+<li><div class="card key"><small>Hibernate</small><b>1건을 기대했는데 0건</b></div></li>
+<li><div class="card"><small>Hibernate 예외</small><b>StaleState<wbr />Exception</b></div></li>
+<li><div class="card bad"><small>JPA로 전달된 실패</small><b>Optimistic<wbr />LockException</b></div></li>
+</ol>
+<figcaption>PostgreSQL은 오류를 내지 않았고, 기대한 행 수와 다르다는 Hibernate의 판단이 락 예외로 전달됐다.</figcaption>
+</figure>
 
 RLS가 제외한 행과 삭제된 행은 Hibernate에서 구분되지 않는다. 둘 다 수정된 행이 0건이라는 결과만 돌아온다. RLS를 쓰는 서비스에서 이 예외를 만나면 동시 수정과 함께 UPDATE가 실행된 순간의 테넌트 값도 봐야 한다.
 
@@ -198,6 +228,16 @@ SELECT set_config('app.current_tenant', :tenantId, true);
 ```
 
 커밋 시점의 flush는 트랜잭션이 끝나기 전에 실행되므로 이때도 테넌트 값이 남아 있다. 커밋이나 롤백이 끝나면 값이 사라져서 `finally`의 `RESET`도 지웠다. 앞의 예제에서 `is_local`을 `true`로 바꾸고 `RESET`과 명시적 `flush()`를 모두 빼도 마지막 UPDATE는 성공했다. 다음에 빌린 커넥션의 값은 빈 문자열이었다.
+
+<figure class="diagram">
+<ul class="pairs">
+<li class="head"><span>세션 범위와 RESET</span><span>트랜잭션 범위</span></li>
+<li><div class="card"><small>커밋 시점 flush</small><b>테넌트 값이 이미 지워짐</b></div><div class="card key"><b>테넌트 값이 남아 있음</b></div></li>
+<li><div class="card"><small>값을 지우는 방법</small><b>finally에서 RESET</b></div><div class="card"><b>트랜잭션이 끝나면 사라짐</b></div></li>
+<li><div class="card"><small>풀에 반납한 커넥션</small><b>RESET 실패 시 남을 수 있음</b></div><div class="card"><b>값이 남지 않음</b></div></li>
+</ul>
+<figcaption>테넌트 값의 수명을 트랜잭션에 맞추면 값을 지우는 코드와 flush의 순서를 맞출 필요가 없다.</figcaption>
+</figure>
 
 서비스 코드의 `flush()`는 남겼다. 이제 `RESET`과의 순서 때문이 아니라, 완료 상태를 기록하기 전에 실패를 확인하기 위해서다.
 
