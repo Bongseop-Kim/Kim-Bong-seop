@@ -54,16 +54,21 @@ const topics = [
     [
       ["토큰 문법과 패키지 경계", "dds-m-token-grammar-package-boundary"],
       ["규칙을 lint와 hook으로 검사하기", "dds-m-rules-lint-agents"],
+      ["디자인 시스템 재사용 경계", "dds-m-reuse-boundary"],
     ],
   ],
   [
-    "웹 보안",
-    [["HWPX 문서 위변조 검증", "hwpx-server-integrity-verification"]],
+    "웹과 서버",
+    [
+      ["HWPX 문서 위변조 검증", "hwpx-server-integrity-verification"],
+      ["RLS · Hibernate flush 디버깅", "rls-hibernate-flush-optimistic-lock"],
+    ],
   ],
   [
     "운영과 자동화",
     [
       ["사용 기록으로 앱 오류 추적", "mobile-user-trail-share"],
+      ["크래시 직전 동기 로그 남기기", "react-native-fatal-error-last-write"],
       ["이슈 자동 처리의 권한 경계", "gitlab-issue-claude-routine"],
     ],
   ],
@@ -76,9 +81,10 @@ const career = [
     period: "2024.11부터 재직 중",
     items: [
       "업무용 SaaS의 React Native 앱을 전담하며 백엔드, 디자인 팀과 협업합니다.",
-      "공통 코드에서 고객사별 인증과 업무 서식을 분리해 기업 고객사 모바일 제품 7개 이상을 출시하고 운영했습니다. 독립 앱으로 내거나 고객사 앱에 WebView로 넣었습니다.",
-      "디자인 개편에 맞춰 앱을 새로 만들고, 디자인 시스템 규칙 위반을 CI에서 막았습니다.",
-      "웹 서비스의 프론트엔드와 백엔드를 개발하고 배포와 운영 DB 반영을 맡습니다.",
+      "공통 코드에서 고객사별 인증과 업무 서식을 분리해 기업 고객사 7곳(모바일 앱 5곳, 모바일 웹 2곳)으로 확장했습니다. 만든 모바일 웹 구조는 동료 3명이 타 고객사 제품에 재사용해 신규 화면 38개를 추가하고, 표준 SaaS 공통 폴더에도 60건 이상 이어 커밋했습니다.",
+      "React Native 앱 V2 재구축과 ESLint·편집 시점 훅 자동 검사로 스타일 위반 308건을 정리했습니다. 웹 디자인 시스템은 Turborepo·MCP 서버·인터랙티브 가이드로 구축하고, 복잡한 작업허가 흐름은 HTML 시안으로 먼저 제안해 디자이너와 공식 모바일 시안으로 발전시켰습니다.",
+      "권한 경계와 격리 검사를 둔 GitLab 이슈 AI 자동 MR 루틴으로 76건을 생성해 직접 검토·보완 후 65건을 병합했습니다(중앙값 약 5.9분). 별도 서버 없이 스토어·Expo 관측, Hermes 소스맵 역추적, OTA 롤백(리허설 복구 1분 48초) 체계를 구축했습니다.",
+      "웹 프론트엔드와 백엔드를 병행하며 점검 상세 API를 4–11초에서 0.5–0.9초로 단축했고(개발 환경), 배포·운영 DB 반영과 백엔드 팀 필수 규칙으로 채택된 이관 가이드를 정립했습니다.",
     ],
   },
   {
